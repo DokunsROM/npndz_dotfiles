@@ -1,0 +1,2623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture map</title>
+<style>
+  :root {
+    color-scheme: light dark;   /* scrollbars and form controls follow the page */
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1f23; --soft: #5d6370; --line: #d9d6cf;
+    --card: #ffffff; --card-hover: #f0eee9; --sel: #1d1f23; --sel-ink: #ffffff;
+    --needs: #1f6fd1; --usedby: #c2560a; --extra: #7a3fc4; --hw: #9a6b00; --code: #eeece6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181d; --panel: #1e2128; --ink: #e6e3dc; --soft: #9aa0ac; --line: #343842;
+      --card: #242831; --card-hover: #2c313c; --sel: #e6e3dc; --sel-ink: #16181d;
+      --needs: #6aaeff; --usedby: #ffa05c; --extra: #c39bff; --hw: #e2b54a; --code: #2a2e38;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 6px; text-wrap: balance; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h3 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft);
+    margin: 18px 0 6px; font-weight: 600; }
+  p { margin: 0 0 10px; }
+  .lead { color: var(--soft); max-width: 86ch; }
+  code { font: 13px/1.45 ui-monospace, "JetBrains Mono", Menlo, monospace; background: var(--code);
+    padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 14px; }
+  .tabs button, .chip { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; text-decoration: none; }
+  .tabs button[aria-selected="true"] { background: var(--sel); color: var(--sel-ink); border-color: var(--sel); }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--needs); outline-offset: 2px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--soft); font-size: 13px; margin: 0 0 12px; }
+  .legend .l-needs, .legend .l-usedby { white-space: nowrap; }
+  .legend .l-needs::before, .legend .l-usedby::before { content: ""; display: inline-block; width: 18px; height: 3px;
+    vertical-align: middle; margin-right: 6px; background: currentColor; }
+  .legend .l-needs { color: var(--needs); } .legend .l-usedby { color: var(--usedby); }
+  .x { display: inline-block; font-size: 11px; font-weight: 600; color: var(--extra); border: 1px solid currentColor;
+    border-radius: 4px; padding: 0 5px; vertical-align: 1px; white-space: nowrap; }
+  .x.hw { color: var(--hw); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (min-width: 1150px) { .layout { grid-template-columns: minmax(0, 1fr) 460px; }
+    .detail { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; } }
+  .board { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 22px 26px; }
+  .board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 0; }
+  .col h3 { margin-top: 0; }
+  .card { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; margin: 0 0 7px; cursor: pointer;
+    position: relative; z-index: 1; }
+  .card:hover { background: var(--card-hover); }
+  .card .name { display: block; font-weight: 600; font-size: 14px; line-height: 1.25; padding-right: 22px; }
+  .card .tag { display: block; font-size: 12px; color: var(--soft); }
+  .card .count { position: absolute; top: 6px; right: 8px; font-size: 11px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .card .x { margin-top: 3px; }
+  .board.has-sel .card { opacity: .32; }
+  .board.has-sel .card.is-sel, .board.has-sel .card.is-needs, .board.has-sel .card.is-usedby { opacity: 1; }
+  .card.is-sel { background: var(--sel); color: var(--sel-ink); border-color: var(--sel); }
+  .card.is-sel .tag, .card.is-sel .count, .card.is-sel .x { color: inherit; opacity: .8; }
+  .card.is-needs { border-color: var(--needs); box-shadow: 0 0 0 1px var(--needs); }
+  .card.is-usedby { border-color: var(--usedby); box-shadow: 0 0 0 1px var(--usedby); }
+
+  .detail, .prog { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .kind { font-size: 12px; color: var(--soft); margin-bottom: 8px; }
+  .detail ul, .prog ul { margin: 0; padding-left: 18px; } li { margin: 0 0 6px; }
+  .ref { font: inherit; background: none; border: 0; padding: 0; color: var(--needs); text-decoration: underline; cursor: pointer; }
+  .ref.usedby { color: var(--usedby); }
+  .empty { color: var(--soft); }
+  .who { font-weight: 400; color: var(--soft); font-size: 13.5px; }
+  .st { display: inline-block; font-size: 11px; font-weight: 600; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+  .st.draft { color: var(--usedby); } .st.locked { color: #2f7d4f; }
+  @media (prefers-color-scheme: dark) { .st.locked { color: #6fcf97; } }
+  .card .st { margin-top: 3px; margin-right: 3px; }
+  .card.is-sel .st { color: inherit; opacity: .8; }
+  .status { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px 6px; margin: 0 0 16px; max-width: 110ch; }
+  .status h3 { margin-top: 0; } .status ul { margin: 0 0 8px; padding-left: 18px; }
+  pre { font: 13px/1.45 ui-monospace, "JetBrains Mono", Menlo, monospace; background: var(--code); padding: 10px 12px;
+    border-radius: 6px; margin: 6px 0 0; overflow: auto; white-space: pre; tab-size: 4; }
+  details.piece { border-top: 1px solid var(--line); padding: 10px 0; }
+  details.piece:first-of-type { border-top: 0; padding-top: 2px; }
+  details.piece > summary { cursor: pointer; font-weight: 600; margin-left: 16px; }
+  details.piece:not([open]) > summary { font-weight: 400; color: var(--soft); }
+  .note { color: var(--soft); font-size: 13.5px; margin-top: 2px; }
+  ol.lines { margin: 0; padding-left: 22px; } ol.lines li { margin-bottom: 10px; }
+  ol.lines code { display: inline-block; }
+  table.help { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  table.help td, table.help th { text-align: left; vertical-align: top; padding: 7px 12px; border-bottom: 1px solid var(--line); }
+  table.help th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
+  table.help td:first-child { white-space: nowrap; }
+  .open { color: var(--usedby); }
+
+  .jump { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; }
+  .chip { font-size: 13px; padding: 4px 10px; }
+  .prog { margin: 0 0 16px; scroll-margin-top: 12px; }
+  .prog > details > summary { cursor: pointer; font-size: 18px; font-weight: 600; }
+  .prog > details:not([open]) > summary { color: var(--soft); font-weight: 400; }
+  .locs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+  .loc { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  .loc b { display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); margin-bottom: 4px; }
+  .loc div { margin-bottom: 3px; }
+  h1 a.home { color: inherit; text-decoration: none; }
+  h1 a.home:hover { text-decoration: underline; }
+  #top { position: fixed; right: 16px; bottom: 16px; z-index: 5; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  /* the three places, colour coded */
+  :root { --p-src: #0b7a75; --p-gen: #b3307a; --p-usr: #8a6400; }
+  @media (prefers-color-scheme: dark) { :root { --p-src: #5fd4cc; --p-gen: #ff8ac4; --p-usr: #e2b54a; } }
+  .p { font-weight: 600; } .p.src { color: var(--p-src); } .p.gen { color: var(--p-gen); } .p.usr { color: var(--p-usr); }
+  .p .full { display: none; }
+  .p.usr .full { display: inline; }
+  body.full .p .full { display: inline; } body.full .p .alias { display: none; }
+  .places { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin: 12px 0 6px; max-width: 1200px; }
+  .place { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid; border-radius: 6px; padding: 8px 12px; }
+  .place.src { border-left-color: var(--p-src); } .place.gen { border-left-color: var(--p-gen); } .place.usr { border-left-color: var(--p-usr); }
+  .place b { display: block; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; }
+  .place.src b { color: var(--p-src); } .place.gen b { color: var(--p-gen); } .place.usr b { color: var(--p-usr); }
+  .place small { color: var(--soft); display: block; margin-top: 2px; font-size: 13px; }
+  .shorten { font-size: 13px; color: var(--soft); display: inline-flex; gap: 6px; align-items: center; margin: 0 0 4px; cursor: pointer; }
+  .story-top { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0 0 14px; font-size: 14px; }
+  .story-top label { margin-right: 12px; white-space: nowrap; cursor: pointer; }
+  .story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (min-width: 1000px) { .story { grid-template-columns: 300px minmax(0, 1fr); }
+    #story-list { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; } }
+  #story-list { list-style: none; margin: 0; padding: 0; }
+  #story-list li { margin: 0 0 2px; }
+  #story-list button { font: inherit; font-size: 13.5px; text-align: left; width: 100%; background: none; border: 0; border-left: 3px solid var(--line);
+    padding: 3px 8px; color: var(--soft); cursor: pointer; }
+  #story-list button:hover { color: var(--ink); }
+  #story-list button.on { color: var(--ink); font-weight: 600; border-left-color: var(--sel); }
+  .story-nav { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
+  .story-nav button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+  .story-nav button:disabled { opacity: .4; cursor: default; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 0 0 14px; }
+  .step .sub { color: var(--soft); margin: 10px 0 12px; }
+  details.step > summary { cursor: pointer; }
+  details.step > summary .stitle { font-size: 18px; font-weight: 600; margin: 0 4px; }
+  details.step > summary .kind { margin: 0; }
+  details.step:not([open]) { padding-top: 10px; padding-bottom: 10px; }
+  details.step:not([open]) > summary .stitle { font-weight: 400; color: var(--soft); }
+  .story-fold { margin-left: 14px; }
+  .story-fold button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 2px 10px; border-radius: 999px; cursor: pointer; margin-right: 4px; }
+  .step .row { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+  .step .cmd { display: inline-block; font-weight: 600; }
+  .step .skip { color: var(--usedby); }
+  .step .wrote { margin-top: 8px; color: var(--soft); }
+  details.file > summary { cursor: pointer; }
+  details.file:not([open]) > summary { border-bottom: 0; }
+  .diff { margin: 8px 0 6px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .diff .dpath { font-size: 13px; padding: 4px 10px; background: var(--code); border-bottom: 1px solid var(--line); color: var(--soft); }
+  .diff pre { margin: 0; border-radius: 0; background: none; }
+  .diff .add { display: inline-block; min-width: 100%; background: rgba(46, 160, 67, .18); }
+  .diff .ctx { color: var(--soft); }
+  .diff .del { display: inline-block; min-width: 100%; background: rgba(218, 54, 51, .16); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><a href="./map.html" class="home" title="Back to the top, with nothing selected">Architecture map</a></h1>
+  <p class="lead"><strong>Storyboard:</strong> a simulated install, step by step. <strong>Program facts:</strong> each program by itself: where it looks for config, its <em>Default</em>, its <em>Minimal</em>, and how its files combine. <strong>Features:</strong> the connections: what each feature needs, what needs it, and which programs it touches.</p>
+
+  <div class="places">
+    <div class="place src"><b>@share</b><code>~/.local/share/npndz_dotfiles/</code><small>The repo: installer, helpers, feature folders. Never written to by an install.</small></div>
+    <div class="place gen"><b>@state</b><code>~/.local/state/npndz_dotfiles/</code><small>What the installer and our scripts write on this machine, in a folder per program: its config file, saved display settings, records.</small></div>
+    <div class="place usr"><b>~/.config</b><code>~/.config/</code><small>The user's own config. Ours only adds one import line per program.</small></div>
+  </div>
+  <label class="shorten"><input type="checkbox" id="full"> Show full paths in place of <code>@share</code> and <code>@state</code></label>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-story" aria-selected="true" aria-controls="view-story">Storyboard</button>
+    <button role="tab" id="tab-progs" aria-selected="false" aria-controls="view-progs">Program facts</button>
+    <button role="tab" id="tab-map" aria-selected="false" aria-controls="view-map">Features</button>
+  </div>
+
+  <section id="view-progs" role="tabpanel" aria-labelledby="tab-progs" hidden>
+    <p class="lead">One block per program, with nothing of ours involved: where it looks for config, its Default, its Minimal, and how its files combine. These are the researched and tested facts the design rests on. What our scripts do to each program is in the Storyboard. Click any name to fold it away once reviewed.</p>
+    <div class="jump" id="jump"></div>
+    <div id="progs"></div>
+  </section>
+
+  <section id="view-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+    <div class="status">
+      <h3>Locked: agreed, and written in specs.md</h3>
+      <ul>
+        <li>The repo lives in <code>~/.local/share/npndz_dotfiles/</code>. An install never writes into it. It holds <code>install.sh</code>, <code>manifest.sh</code>, <code>features/</code> and <code>utils/</code>.</li>
+        <li><code>manifest.sh</code> has two lists: the base features in the order they run, and the extras.</li>
+        <li>A feature is one folder in the repo: a script, its config files, and whatever else it needs. Base and extra are built the same way.</li>
+        <li>Nothing is copied. A program reads a feature's config file straight from the repo.</li>
+        <li>Files written while the desktop runs sit in the same program folder, such as <code>niri/displays.kdl</code>. The feature that owns one creates it, empty, at install.</li>
+        <li>Each program has a folder in <code>~/.local/state/npndz_dotfiles/</code>. In it, the installer writes one <code>config</code> file that brings in the files of the installed features, such as <code>niri/config.kdl</code>.</li>
+        <li>The user's own config imports that one file, in plain sight, with their own lines below. The feature that installs the program adds that line, and nothing else, to the user's file.</li>
+        <li>Every script follows one sequence: files something will load, the program's own config and its import, files for other programs, templates, packages, commands, then what waits for first login.</li>
+        <li>A feature's script installs its packages and registers each config through shared helpers, which add it to that program's <code>config</code> file.</li>
+        <li>Programs that cannot import get single settings written into their own file, tracked so the user's changes are kept.</li>
+      </ul>
+      <h3>Greenlit on 2026-11-28</h3>
+      <ul>
+        <li>Every feature's folder: its files, what is in them, and its script. They are shown in the Storyboard, step by step. <span id="counts"></span></li>
+        <li>The order of the base features in the manifest, and the extras' labels.</li>
+      </ul>
+    </div>
+    <div class="legend">
+      <span>Select a feature.</span>
+      <span class="l-needs">what it needs</span>
+      <span class="l-usedby">what needs it</span>
+      <span>The number on a card is how many features need it.</span>
+    </div>
+    <div class="layout">
+      <div class="board" id="board"><svg id="wires" aria-hidden="true"></svg></div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+    <h3>The manifest <span class="st locked">locked</span></h3>
+    <p class="lead"><code>manifest.sh</code> at the top of the repo. The base runs in the order written; extras are offered in a checklist.</p>
+    <pre id="manifest"></pre>
+    <h3>Shared helpers</h3>
+    <p class="lead">The commands the feature scripts call. Each is written once and reused. The count is how many features use it.</p>
+    <table class="help"><thead><tr><th>Helper</th><th>What it does</th><th>Used by</th></tr></thead><tbody id="helpers"></tbody></table>
+    <h3>Dropped from scope</h3>
+    <ul id="dropped"></ul>
+  </section>
+  <section id="view-story" role="tabpanel" aria-labelledby="tab-story">
+    <p class="lead">A simulated install on a fresh machine, from the one command to the first login. Each step names the script that runs and shows what it leaves behind: a command, or a change to a file. Green lines are what that step added. It is worked out from the manifest and the feature scripts, so it follows them when they change. <span class="st locked">locked</span></p>
+    <div class="story-top">
+      <span>Extras ticked for this walk-through:</span><span id="story-extras"></span>
+      <label><input type="checkbox" id="story-amd"> This machine has an AMD GPU</label>
+    </div>
+    <div class="story">
+      <ol id="story-list"></ol>
+      <div>
+        <div id="story-nav" class="story-nav"><button id="story-prev" type="button">← Previous</button><button id="story-next" type="button">Next →</button>
+          <span class="who">or the arrow keys</span></div>
+        <label class="shorten"><input type="checkbox" id="story-all"> Show every step on one page</label>
+        <span class="story-fold"><button type="button" id="story-open">Open all</button><button type="button" id="story-close">Close all</button></span>
+        <div id="story-steps"></div>
+      </div>
+    </div>
+  </section>
+  <button id="top" type="button" title="Back to the top, with nothing selected">Home</button>
+</div>
+
+<!-- ============================ feature files ============================
+     The content of each file in each feature's folder. Plain text, shown as written. -->
+
+<script type="text/plain" id="ff-niri-0">// Off unless written.
+input {
+    keyboard {
+        numlock
+    }
+    touchpad {
+        tap
+        natural-scroll
+    }
+}
+
+layout {
+    gaps 0
+    center-focused-column "on-overflow"
+    always-center-single-column
+    focus-ring { off; }
+    // "on" has to be written: in a file loaded through an include,
+    // a border section without it leaves the border off.
+    border {
+        on
+        width 2
+    }
+}
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+prefer-no-csd
+
+gestures {
+    hot-corners { off; }
+}
+
+binds {
+    // #"Apps and Panels"
+    // Opens whatever the default browser is.
+    Mod+B hotkey-overlay-title="Open Browser" { spawn-sh r#"gtk-launch "$(xdg-settings get default-web-browser)""#; }
+
+    // #"Focus"
+    // Alt+Tab is left unbound, so niri's built-in recent-windows switcher handles it.
+    Mod+H hotkey-overlay-title="Focus Column Left" { focus-column-left; }
+    Mod+J hotkey-overlay-title="Focus Window Down" { focus-window-or-workspace-down; }
+    Mod+K hotkey-overlay-title="Focus Window Up" { focus-window-or-workspace-up; }
+    Mod+L hotkey-overlay-title="Focus Column Right" { focus-column-right; }
+    Mod+Left hotkey-overlay-title="Focus Column Left" { focus-column-left; }
+    Mod+Down hotkey-overlay-title="Focus Window Down" { focus-window-or-workspace-down; }
+    Mod+Up hotkey-overlay-title="Focus Window Up" { focus-window-or-workspace-up; }
+    Mod+Right hotkey-overlay-title="Focus Column Right" { focus-column-right; }
+    Mod+Tab hotkey-overlay-title="Toggle Overview" repeat=false { toggle-overview; }
+
+    // #"Move"
+    Mod+Ctrl+H hotkey-overlay-title="Move Column Left" { move-column-left; }
+    Mod+Ctrl+J hotkey-overlay-title="Move Window Down" { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+K hotkey-overlay-title="Move Window Up" { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+L hotkey-overlay-title="Move Column Right" { move-column-right; }
+    Mod+Ctrl+Left hotkey-overlay-title="Move Column Left" { move-column-left; }
+    Mod+Ctrl+Down hotkey-overlay-title="Move Window Down" { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+Up hotkey-overlay-title="Move Window Up" { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+Right hotkey-overlay-title="Move Column Right" { move-column-right; }
+    Mod+Shift+H hotkey-overlay-title="Stack or Unstack Window Left" { consume-or-expel-window-left; }
+    Mod+Shift+L hotkey-overlay-title="Stack or Unstack Window Right" { consume-or-expel-window-right; }
+    Mod+Shift+Left hotkey-overlay-title="Stack or Unstack Window Left" { consume-or-expel-window-left; }
+    Mod+Shift+Right hotkey-overlay-title="Stack or Unstack Window Right" { consume-or-expel-window-right; }
+
+    // #"Window"
+    Mod+Q hotkey-overlay-title="Close Window" repeat=false { close-window; }
+    Mod+F hotkey-overlay-title="Maximize Window" { maximize-window-to-edges; }
+    Mod+Shift+F hotkey-overlay-title="Fullscreen Window" { fullscreen-window; }
+    Mod+C hotkey-overlay-title="Center Column" { center-column; }
+    Mod+Minus hotkey-overlay-title="Decrease Column Width" { set-column-width "-10%"; }
+    Mod+Equal hotkey-overlay-title="Increase Column Width" { set-column-width "+10%"; }
+    Mod+Shift+Minus hotkey-overlay-title="Decrease Window Height" { set-window-height "-10%"; }
+    Mod+Shift+Equal hotkey-overlay-title="Increase Window Height" { set-window-height "+10%"; }
+    Mod+T hotkey-overlay-title="Toggle Floating" { toggle-window-floating; }
+    Mod+Shift+T hotkey-overlay-title="Focus Floating or Tiled" { switch-focus-between-floating-and-tiling; }
+
+    // #"Audio and Media"
+    XF86AudioPlay hotkey-overlay-title="Play / Pause" allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioStop hotkey-overlay-title="Stop Playback" allow-when-locked=true { spawn "playerctl" "stop"; }
+    XF86AudioPrev hotkey-overlay-title="Previous Track" allow-when-locked=true { spawn "playerctl" "previous"; }
+    XF86AudioNext hotkey-overlay-title="Next Track" allow-when-locked=true { spawn "playerctl" "next"; }
+
+    // #"System"
+    Mod+Shift+P hotkey-overlay-title="Turn Monitors Off" { power-off-monitors; }
+    Mod+Escape hotkey-overlay-title="Toggle Shortcut Inhibiting" allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+    Mod+Shift+E hotkey-overlay-title="Quit niri" { quit; }
+}</script>
+
+<script type="text/plain" id="ff-noctalia-0">[shell]
+circular_avatar = false
+corner_radius_scale = 0.0
+font_family = "JetBrains Mono"
+panel_anchor_bar = "default"
+polkit_agent = true
+settings_expand_all_groups = true
+show_close_buttons = false
+
+[shell.animation]
+speed = 1.5
+
+# Zero opacity hides every shadow: bars, panels, tooltips. Tested on screen.
+[shell.shadow]
+alpha = 0.0
+
+[bar]
+order = [ "default", "workspaces", "taskbar" ]
+
+[bar.default]
+center = [ "media" ]
+end = [ "tray", "bluetooth", "network", "volume", "brightness", "battery", "power_profile", "session" ]
+margin_ends = 0
+start = [ "clock", "recorder", "input_volume" ]
+thickness = 24
+widget_spacing = 14
+
+[bar.taskbar]
+center = [ "taskbar" ]
+end = []
+hover_highlight = false
+margin_ends = 0
+position = "bottom"
+start = []
+thickness = 24
+widget_spacing = 14
+
+[bar.workspaces]
+# Square ends on the workspace pills. The global corner setting does not reach these.
+capsule_radius = 0
+center = [ "workspaces" ]
+end = []
+hover_highlight = false
+margin_ends = 0
+padding = 0
+position = "left"
+show_tooltip = false
+start = []
+thickness = 12
+
+[widget.bluetooth]
+hide_when_no_connected_device = true
+show_label = true
+
+[widget.clock]
+format = "{:%a %d - %-I:%M %p}"
+
+[widget.input_volume]
+hide_when_inactive = true
+icon_color = "error"
+mute_color = "on_surface"
+show_label = false
+
+[widget.media]
+artist_first = true
+hide_when_no_media = true
+show_progress = true
+title_scroll = "on_hover"
+
+[widget.media.actions]
+left = "media toggle"
+right = "panel-open control-center media"
+
+[widget.taskbar]
+inactive_opacity = 0.3
+item_spacing = 14
+only_active_workspace = true
+show_active_indicator = false
+show_window_title = true
+window_title_max_width = 150
+
+[widget.workspaces]
+active_pill_size = 8.0
+change_color_on_hover = false
+focused_color = "on_surface"
+hide_when_empty = true
+inactive_pill_size = 8.0
+occupied_color = "outline_variant"
+pill_scale = 0.4
+show_labels = false
+
+[shell.launcher]
+app_grid = true
+categories = false
+compact = true
+layout = "simple"
+show_app_actions = true
+
+[shell.launcher.providers.calculator]
+global = true
+
+[shell.launcher.providers.emoji]
+global = false
+
+[shell.launcher.providers.panels]
+global = false
+prefix = "p"
+
+[shell.launcher.providers.session]
+global = false
+
+[control_center]
+shortcuts = []
+show_avatar_border = false
+sidebar = "full"
+sidebar_section = "none"
+width = 800
+
+[control_center.calendar]
+hide_past_events = true
+past_events_threshold_minutes = 0
+
+[control_center.media]
+show_visualizer = false
+
+[shell.panel]
+borders = false
+clipboard_placement = "attached"
+clipboard_position = "auto"
+control_center_position = "center"
+launcher_placement = "attached"
+launcher_position = "auto"
+list_item_background = true
+open_near_click_control_center = true
+open_near_click_session = true
+polkit_placement = "attached"
+polkit_position = "auto"
+
+[notification]
+background_opacity = 1.0
+
+[osd]
+background_opacity = 1.0
+
+[audio]
+enable_overdrive = true
+
+[battery]
+warning_threshold = 30
+
+[bluetooth]
+connect_when_enabled = true
+connection_notifications = true
+
+[calendar]
+dedupe_events = true
+enabled = true
+
+[keybinds]
+down = [ "Down", "Ctrl+j" ]
+left = [ "Left", "Ctrl+h" ]
+right = [ "Right", "Ctrl+l" ]
+up = [ "Up", "Ctrl+k" ]
+
+[wallpaper]
+enabled = false</script>
+
+<script type="text/plain" id="ff-noctalia-7">spawn-at-startup "noctalia"
+
+// Lets a click on an app's tray icon or notification bring that app's window forward.
+// niri ignores these requests from many apps by default (Electron and Qt ones send them
+// in a form it does not trust). This is one of niri's debug options, so it may change.
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
+
+binds {
+    // #"Apps and Panels"
+    Mod+Space hotkey-overlay-title="Launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Mod+A hotkey-overlay-title="Control Center" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
+    Mod+V hotkey-overlay-title="Clipboard History" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
+    Mod+Period hotkey-overlay-title="Emoji Picker" { spawn "~/.local/share/npndz_dotfiles/features/noctalia/emoji_picker"; }
+    Mod+Comma hotkey-overlay-title="Noctalia Settings" { spawn "noctalia" "msg" "settings-toggle"; }
+    Mod+Shift+Q hotkey-overlay-title="Session Menu" { spawn "noctalia" "msg" "panel-toggle" "session"; }
+
+    // #"Audio and Media"
+    Mod+M allow-when-locked=true hotkey-overlay-title="Mute Output" { spawn "noctalia" "msg" "volume-mute"; }
+    Mod+Shift+M allow-when-locked=true hotkey-overlay-title="Mute Microphone" { spawn "noctalia" "msg" "mic-mute"; }
+    XF86AudioRaiseVolume hotkey-overlay-title="Volume Up" allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
+    XF86AudioLowerVolume hotkey-overlay-title="Volume Down" allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
+    XF86AudioMute hotkey-overlay-title="Mute Output" allow-when-locked=true { spawn "noctalia" "msg" "volume-mute"; }
+    XF86AudioMicMute hotkey-overlay-title="Mute Microphone" allow-when-locked=true { spawn "noctalia" "msg" "mic-mute"; }
+
+    // #"System"
+    Mod+I hotkey-overlay-title="Keep Awake (Caffeine)" { spawn "noctalia" "msg" "caffeine-toggle"; }
+    XF86MonBrightnessUp hotkey-overlay-title="Brightness Up" allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
+    XF86MonBrightnessDown hotkey-overlay-title="Brightness Down" allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
+}</script>
+
+<script type="text/plain" id="ff-greeter-0">[appearance]
+hide_logo = true</script>
+
+<script type="text/plain" id="ff-greeter-1">[shell.greeter_sync]
+auto_sync = true</script>
+
+<script type="text/plain" id="ff-screenshots-0">#!/usr/bin/env bash
+# Screenshot the focused window, then open it in Noctalia's annotator,
+# so this key behaves like the region and screen keys.
+#
+# Noctalia's own window capture does not work on niri, so niri takes the
+# shot and Noctalia only annotates it.
+
+shot="$XDG_RUNTIME_DIR/window-shot.png"
+rm -f "$shot"
+
+niri msg action screenshot-window --path "$shot" || exit 1
+
+# niri writes the file a moment after the command returns: wait up to 3 seconds.
+for _ in $(seq 30); do
+    [ -s "$shot" ] && break
+    sleep 0.1
+done
+sleep 0.1
+
+# niri plays no capture sound of its own.
+pw-play /usr/share/sounds/freedesktop/stereo/screen-capture.oga &
+
+noctalia msg annotate "$shot"</script>
+
+<script type="text/plain" id="ff-screenshots-1">binds {
+    // #"Screenshots and Recording"
+    Mod+S hotkey-overlay-title="Screenshot the Window" { spawn "~/.local/share/npndz_dotfiles/features/screenshots/screenshot_window"; }
+    Mod+Shift+S hotkey-overlay-title="Screenshot a Region" { spawn "noctalia" "msg" "screenshot-region"; }
+    Mod+Ctrl+S hotkey-overlay-title="Screenshot the Screen" { spawn "noctalia" "msg" "screenshot-fullscreen"; }
+}</script>
+
+<script type="text/plain" id="ff-screenshots-2"># Screenshot behaviour, and silencing niri's own screenshot notification.
+
+[notification.filter]
+niri_screenshot = { enabled = true, match = "niri", match_content = "Screenshot captured", play_sound = false, save_history = false, show_toast = false }
+
+[shell.screenshot]
+annotate = true
+save_to_file = false
+skip_annotate_on_copy_save = true</script>
+
+<script type="text/plain" id="ff-p-displays-0">// The key that opens the Displays panel.
+binds {
+    // #"Apps and Panels"
+    Mod+P hotkey-overlay-title="Displays" { spawn "noctalia" "msg" "panel-toggle" "raycursive/niri-displays:panel"; }
+}
+
+// Saves what you set in the panel, so it is still there after a restart.
+spawn-at-startup "~/.local/share/npndz_dotfiles/features/displays/display_watch"
+
+// What it saved. The file is created, empty, when this feature is installed.
+include "~/.local/state/npndz_dotfiles/niri/displays.kdl"</script>
+
+<script type="text/plain" id="ff-p-defaultapps-0">[plugin_settings."thaer99ob/default-apps"]
+manager_open_near_click = true
+manager_placement = "attached"
+manager_position = "auto"</script>
+
+<script type="text/plain" id="ff-p-recorder-0">[plugin_settings."noctalia/screen_recorder"]
+color_range = "full"
+hide_inactive = true
+
+[widget.recorder]
+type = "noctalia/screen_recorder:recorder"</script>
+
+<script type="text/plain" id="ff-p-recorder-1">binds {
+    // #"Screenshots and Recording"
+    Mod+R hotkey-overlay-title="Start/Stop Screen Recording" { spawn "noctalia" "msg" "plugin" "noctalia/screen_recorder:service" "all" "toggle"; }
+}</script>
+
+<script type="text/plain" id="ff-p-cheatsheet-0">binds {
+    // #"Apps and Panels"
+    Mod+F1 hotkey-overlay-title="Keybind Cheatsheet" { spawn "noctalia" "msg" "panel-toggle" "kenn/keybind-cheatsheet:cheatsheet"; }
+}</script>
+
+<script type="text/plain" id="ff-p-colorpicker-0">[plugin_settings."oldirtty/color_picker"]
+picker_tool = "grim_slurp"</script>
+
+<script type="text/plain" id="ff-p-colorpicker-1">binds {
+    // #"Screenshots and Recording"
+    Mod+Shift+C hotkey-overlay-title="Pick a Color" { spawn "noctalia" "msg" "plugin" "oldirtty/color_picker:service" "all" "pick"; }
+}</script>
+
+<script type="text/plain" id="ff-bitwarden-0">[plugin_settings."noctalia/bitwarden"]
+fields_open_near_click = true
+fields_placement = "attached"
+fields_position = "auto"
+hide_actions_when_searching = true
+login_open_near_click = true
+login_placement = "attached"
+login_position = "auto"
+unlock_open_near_click = true
+unlock_placement = "attached"
+unlock_position = "auto"</script>
+
+<script type="text/plain" id="ff-bitwarden-1">{
+  "policies": {
+    "ExtensionSettings": {
+      "{446900e4-71c2-419f-a6a7-df9c091e268b}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/bitwarden-password-manager/latest.xpi"
+      }
+    }
+  }
+}</script>
+
+<script type="text/plain" id="ff-bitwarden-2">{
+  "ExtensionSettings": {
+    "nngceckbapebfimnlniiiahkandclblb": {
+      "installation_mode": "normal_installed",
+      "update_url": "https://clients2.google.com/service/update2/crx"
+    }
+  }
+}</script>
+
+<script type="text/plain" id="ff-palette-1"># Which palette to use. The palette file itself is registered by the script.
+
+[theme]
+custom_palette = "Ayu_Mirage"
+source = "custom"</script>
+
+<script type="text/plain" id="ff-palette-2">layout {
+    background-color "{{colors.surface.default.hex}}"
+}
+
+overview {
+    backdrop-color "{{colors.surface_container.default.hex}}"
+}</script>
+
+<script type="text/plain" id="ff-palette-3">// Noctalia's built-in niri template colours the borders and the focus ring, and adds
+// its own include for them to your niri config. It leaves out the desktop background
+// and the overview backdrop. Our template fills those in, and this loads the result.
+// The file starts empty. Noctalia fills it in at first login and keeps it up to date.
+include "~/.local/state/npndz_dotfiles/niri/background.kdl"</script>
+
+<script type="text/plain" id="ff-qt-0">// Makes Qt apps take their look from qt6ct.
+environment {
+    QT_QPA_PLATFORMTHEME "qt6ct"
+}</script>
+
+<script type="text/plain" id="ff-kitty-0">font_family JetBrains Mono</script>
+
+<script type="text/plain" id="ff-kitty-1">binds {
+    // #"Apps and Panels"
+    Mod+Return hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
+}</script>
+
+<script type="text/plain" id="ff-bash-0"># eza in place of ls (same aliases as CachyOS's shell config).
+if command -v eza >/dev/null 2>&1; then
+    alias ls='eza -al --color=always --group-directories-first --icons=always'  # all files, long format
+    alias la='eza -a --color=always --group-directories-first --icons=always'   # all files
+    alias ll='eza -l --color=always --group-directories-first --icons=always'   # long format
+    alias lt='eza -aT --color=always --group-directories-first --icons=always'  # tree
+    alias l.="eza -a | grep -e '^\.'"                                           # dotfiles only
+fi
+
+# Go up one to five folders.
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias .....='cd ../../../..'
+alias ......='cd ../../../../..'
+
+# This boot's errors from the system log.
+alias jctl='journalctl -p 3 -xb'
+
+# Processes sorted by memory use; the top ten.
+alias psmem='ps auxf | sort -nr -k 4'
+alias psmem10='ps auxf | sort -nr -k 4 | head -10'
+
+# Extract a .tar.gz; create an archive (format picked from the file name).
+alias untar='tar -zxvf '
+alias tarnow='tar -acf '
+
+# Resume interrupted downloads.
+alias wget='wget -c '
+
+# backup FILE: copy it to FILE.bak
+backup() {
+    cp -- "$1" "$1.bak"
+}
+
+# Record a date and time with each command; `history` shows them.
+# Commands typed before this was turned on have no recorded time.
+HISTTIMEFORMAT='%F %T '
+
+# Packages (dnf versions of CachyOS's pacman aliases).
+alias update='sudo dnf upgrade'                    # upgrade everything
+alias cleanup='sudo dnf autoremove'                # remove dependencies nothing needs any more
+alias rip='rpm -qa --last | head -200 | nl'        # 200 most recently installed packages, newest first
+alias big="rpm -qa --queryformat '%{SIZE}\t%{NAME}\n' | sort -n | awk -F'\t' '{printf \"%8.1f MB\t%s\n\", \$1/1048576, \$2}' | nl"   # installed packages by size, largest last
+
+# fzf keys: Ctrl+R history search, Ctrl+T insert a file path, Alt+C cd into a folder.
+if [[ $- == *i* ]] && command -v fzf >/dev/null 2>&1; then
+    # Colours from Noctalia's fzf template. The file appends to FZF_DEFAULT_OPTS,
+    # so start empty or nested shells pile up copies.
+    if [ -r "$HOME/.config/fzf/themes/noctalia.sh" ]; then
+        unset FZF_DEFAULT_OPTS
+        . "$HOME/.config/fzf/themes/noctalia.sh"
+        unset fzf_theme_opts
+    fi
+    eval "$(fzf --bash)"
+fi
+
+# Coloured man pages through bat, in the terminal's 16 colours.
+if command -v bat >/dev/null 2>&1; then
+    export BAT_THEME="ansi"
+    export MANROFFOPT="-c"
+    export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+fi</script>
+
+<script type="text/plain" id="ff-fastfetch-0"># The system summary when an interactive terminal opens.
+if [[ $- == *i* ]] && [ -t 1 ] && command -v fastfetch >/dev/null 2>&1; then
+    fastfetch
+fi</script>
+
+<script type="text/plain" id="ff-nvm-0">export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+[[ $- == *i* ]] && [ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"</script>
+
+<script type="text/plain" id="ff-claude-0">return {
+  { import = "lazyvim.plugins.extras.ai.claudecode" },
+}</script>
+
+<script type="text/plain" id="ff-nvim-0">lua/npndz/config/options.lua      vim.g.autoformat = false
+                                  `nvim <folder>` starts in that folder
+lua/npndz/plugins/git.lua         gitsigns: blame for the current line, inline
+lua/npndz/plugins/colorscheme.lua the colour scheme, built from the palette on
+                                  top of tokyonight (291 lines)
+lua/npndz/plugins/bufferline.lua  buffer line in palette colours (44 lines)
+lua/npndz/plugins/explorer.lua    explorer in palette colours (45 lines)
+lua/npndz/plugins/statusline.lua  status line in palette colours (17 lines)
+lua/npndz/plugins/lazygit.lua     lazygit's colours inside Neovim (19 lines)
+lua/lualine/themes/tokyonight-noctalia.lua   (24 lines)</script>
+
+<script type="text/plain" id="ff-lazygit-0">gui:
+  sidePanelWidth: 0.2
+git:
+  diffRenderers:
+    - name: side-by-side
+      command: delta --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers
+    - type: rawGit
+      name: default</script>
+
+<script type="text/plain" id="ff-firefox-0">{
+  "policies": {
+    "ExtensionSettings": {
+      "pywalfox@frewacom.org": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/pywalfox/latest.xpi"
+      }
+    },
+    "SearchEngines": { "Default": "DuckDuckGo" }
+  }
+}</script>
+
+<script type="text/plain" id="ff-firefox-1">window-rule {
+    match app-id=r#"firefox$"#
+    exclude title="^Picture-in-Picture$"
+    open-maximized-to-edges true
+}
+window-rule {
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}</script>
+
+<script type="text/plain" id="ff-chromium-0">{
+  "DefaultSearchProviderEnabled": true,
+  "DefaultSearchProviderName": "DuckDuckGo",
+  "DefaultSearchProviderKeyword": "duckduckgo.com",
+  "DefaultSearchProviderSearchURL": "https://duckduckgo.com/?q={searchTerms}",
+  "DefaultSearchProviderSuggestURL": "https://duckduckgo.com/ac/?q={searchTerms}&type=list"
+}</script>
+
+<script type="text/plain" id="ff-chromium-1">window-rule {
+    match app-id=r#"^chromium(-browser)?$"#
+    exclude title="^Picture in picture$"
+    open-maximized-to-edges true
+}
+window-rule {
+    match app-id=r#"^chromium(-browser)?$"# title="^Picture in picture$"
+    open-floating true
+}</script>
+
+<script type="text/plain" id="ff-noctalia-emoji">#!/usr/bin/env bash
+# Opens the emoji picker, or closes it if it is open.
+#
+# Noctalia's own toggle for the launcher never closes it when a mode such as /emo is
+# given: a second press only re-applies the mode. So this closes whatever attached
+# panel is open, and opens the picker otherwise.
+
+if niri msg layers | grep -q noctalia-attached-panel; then
+    noctalia msg panel-close
+else
+    noctalia msg panel-open launcher /emo
+fi</script>
+
+<script type="text/plain" id="ff-noctalia-first-login">#!/bin/bash
+# The last part of the install: commands that need the desktop running.
+# Noctalia runs this when it has started. It runs once, then tidies up after itself.
+state=~/.local/state/npndz_dotfiles
+
+while read -r command; do
+    sh -c "$command"
+done < "$state/first_login"
+
+# Nothing is waiting any more: remove the list, and the entry that ran this script.
+rm "$state/first_login"
+sed -i '/^\[hooks\]$/,/^\]$/d' "$state/noctalia/config.toml"</script>
+
+<script type="text/plain" id="ff-greeter-sync">#!/bin/bash
+# Gives the login screen the palette's colours and the font before the first
+# login, through the greeter's own helper. Noctalia keeps them in step afterwards.
+palette="$(dirname "$0")/../theme/Ayu_Mirage.json"
+stage="$XDG_RUNTIME_DIR/noctalia-greeter-sync"      # the folder the helper insists on
+mkdir -m 700 "$stage" || exit 0
+
+python3 - "$palette" > "$stage/sync.toml" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1]))["dark"]
+roles = {k: v for k, v in c.items() if isinstance(v, str)}
+# The login screen names two roles differently from the palette file.
+roles["outline"] = roles.pop("outline_variant", roles.get("outline", "#000000"))
+roles["surface_variant"] = roles.pop("surface_container", roles.get("surface_variant", "#000000"))
+print('[appearance]\ncorner_radius_scale = 0.0\nfont_family = "JetBrains Mono"')
+print('scheme = "Synced"\ntheme_mode = "dark"\n\n    [appearance.palette]')
+for k in sorted(roles):
+    print('    %s = "%s"' % (k, roles[k].upper()))
+PY
+
+# The helper only runs for the user named in PKEXEC_UID. It merges the colours
+# into the settings file the package already put there.
+sudo env PKEXEC_UID="$(id -u)" noctalia-greeter-apply-appearance --sync "$stage"
+rm -rf "$stage"</script>
+
+<script type="text/plain" id="ff-nvim-spec">-- Our preset: this feature's folder, loaded as a local plugin.
+-- Its settings are the files in lua/npndz/plugins/.
+return {
+  { dir = vim.fn.expand("~/.local/share/npndz_dotfiles/features/neovim"), name = "npndz", import = "npndz.plugins" },
+}</script>
+
+<script type="text/plain" id="ff-nvim-bootstrap">-- Fetches lazy.nvim, the plugin manager, the first time Neovim starts.
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not vim.uv.fs_stat(lazypath) then
+  vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable",
+                  "https://github.com/folke/lazy.nvim.git", lazypath })
+end
+vim.opt.rtp:prepend(lazypath)</script>
+
+<script>
+// Programs that take config. Nothing here is ours.
+//   admin / user / state   where the program looks: [path, note]
+//   fresh                  what a fresh install gives
+//   min                    the least it needs to run
+//   layer                  how its files combine
+//   open                   what is not yet checked
+const P = {
+  niri: { name: "niri",
+    admin: [["/etc/niri/config.kdl", "Read only when the user has no config file. Not there on a fresh install."]],
+    user: [["~/.config/niri/config.kdl", "If it exists, niri reads it and nothing else."]],
+    state: [],
+    fresh: "The package ships no config file, only an example at `/usr/share/doc/niri/default-config.kdl`. At its first start with no config anywhere, niri copies that example to `~/.config/niri/config.kdl`. The example starts waybar and binds keys to alacritty, fuzzel and swaylock, which the package recommends installing.",
+    min: "One file: `/etc/niri/config.kdl`. With it there and nothing in the user's folder, niri runs from it and creates no file. It has to contain the keybinds, because niri has none built in. Every other setting has a built-in default.",
+    layer: "niri reads exactly one file. Anything more comes through `include` lines inside it: most sections merge across included files, a bind replaces an earlier bind on the same key, window rules are added to the list, and a later line wins. A missing included file is an error unless written `include optional=true`. Include paths can be relative, absolute, or start with `~/`. Included files are watched and a change reloads the config.",
+    open: "The fallback to `/etc/niri/config.kdl` is from niri's docs; it has not been run here, since it needs root. The include rules were tested on 26.04." },
+  noctalia: { name: "Noctalia",
+    admin: [["/etc/xdg/noctalia/*.toml", "Loaded before the user's files. Not there on a fresh install."]],
+    user: [["~/.config/noctalia/*.toml", "Every file, merged in name order. Noctalia never writes here."],
+           ["~/.config/noctalia/palettes/", "Custom palette files."]],
+    state: [["~/.local/state/noctalia/settings.toml", "Whatever is changed in the settings window. Loaded last, so it wins."],
+            ["~/.local/state/noctalia/community-*/", "Community templates and palettes it downloads."]],
+    fresh: "The package ships no config file. Noctalia runs on its built-in defaults. At its first start it shows a setup wizard, unless `~/.local/state/noctalia/.setup-complete` exists. Nothing starts it by itself: the window manager has to.",
+    min: "Nothing. It runs with no config file at all.",
+    layer: "Four layers, merged in this order: built-in defaults, the files in `/etc/xdg/noctalia/`, the user's files, then `settings.toml`. A file can pull in others with an `[include]` table. Tables merge across files. Lists do not: the last file that sets a list replaces the whole list.",
+    open: "Whether a palette is found under `/etc/xdg/noctalia/palettes/`; the docs name only the user's folder. The layering and list behaviour were tested on 5.6.0." },
+  greeter: { name: "Login screen (greetd, Noctalia Greeter)",
+    admin: [["/etc/greetd/config.toml", "Owned by the greetd package. Names the greeter that greetd starts."],
+            ["/var/lib/noctalia-greeter/greeter.toml", "The greeter's settings."]],
+    user: [],
+    state: [["/var/lib/noctalia-greeter/sync.toml", "Colours and font, written when Noctalia syncs its look to the greeter."]],
+    fresh: "A fresh Fedora Workstation logs in through GDM; greetd and the greeter are not installed. Installing `noctalia-greeter` brings greetd with it, and its install script creates the greeter's system user and folder. The login screen then runs as that system user, which cannot read inside a home folder.",
+    min: "Two changes. The `command` line in `/etc/greetd/config.toml` has to name the greeter and the session to start. And greetd has to be enabled in place of GDM. No `greeter.toml` is needed.",
+    layer: "System-wide only. There is no per-user part and no include.",
+    open: "" },
+  kitty: { name: "kitty",
+    admin: [["/etc/xdg/kitty/kitty.conf", "Read first. Not there on a fresh install."]],
+    user: [["~/.config/kitty/kitty.conf", "Read second, so its lines win. Not there on a fresh install."]],
+    state: [],
+    fresh: "The package ships no config file, and kitty creates none. It runs on built-in defaults.",
+    min: "Nothing.",
+    layer: "The system file is read, then the user's. Either can pull in more with `include`; include paths take environment variables, and a relative path is looked up beside the file that names it.",
+    open: "Whether the system file and the user's are both read. My reading of kitty's source (0.48.2) says both, system first. A comment in Noctalia's kitty template says kitty loads only the first `kitty.conf` it finds. One of the two is wrong, and it has not been run here." },
+  bash: { name: "bash",
+    admin: [["/etc/bashrc", "Sources every `/etc/profile.d/*.sh`."], ["/etc/profile.d/*.sh", "A drop-in folder: any file placed there is loaded."]],
+    user: [["~/.bashrc", "Copied from `/etc/skel` when the user is created."], ["~/.bashrc.d/*", "A drop-in folder, loaded by the stock `~/.bashrc` if it exists."]],
+    state: [],
+    fresh: "Every user starts with Fedora's stock `~/.bashrc`. It sources `/etc/bashrc`, which runs the files in `/etc/profile.d/`, and then every file in `~/.bashrc.d/` if that folder exists. One of the `/etc/profile.d/` files, from the `nano-default-editor` package, sets `EDITOR` to nano.",
+    min: "Nothing.",
+    layer: "System files run first, then the user's, so the user's lines win.",
+    open: "" },
+  nvim: { name: "Neovim",
+    admin: [["/etc/xdg/nvim/sysinit.vim", "Read before the user's init file. Not there on a fresh install."]],
+    user: [["~/.config/nvim/", "`init.lua` and the `lua/` folder. Not there on a fresh install."]],
+    state: [["~/.local/share/nvim/", "Downloaded plugins."],
+            ["~/.local/state/nvim/", "Plugin and editor state."]],
+    fresh: "The package ships no config file. Plain Neovim, with no plugins. LazyVim is not a package: it is a set of plugins that lazy.nvim downloads at the first start, and something has to bootstrap lazy.nvim from an init file.",
+    min: "One init file that bootstraps lazy.nvim with LazyVim's plugin spec. LazyVim's own starter puts it in `~/.config/nvim/init.lua`. Tested here: `/etc/xdg/nvim/sysinit.vim` works as the place too, with nothing in the user's folder.",
+    layer: "The system file runs, then the user's `init.lua`. lazy.nvim takes plugin specs from any folder it is given, and a later spec for the same plugin overrides an earlier one.",
+    open: "The system-file test used lazy.nvim alone, in an isolated setup. It has not been run with the full LazyVim set." },
+  lazygit: { name: "lazygit",
+    admin: [],
+    user: [["~/.config/lazygit/config.yml", "The one file."]],
+    state: [],
+    fresh: "The package ships no config file. It runs on built-in defaults.",
+    min: "Nothing.",
+    layer: "No include and no system-wide location. The `LG_CONFIG_FILE` variable can name several files separated by commas, which lazygit's docs say are merged. A repo can also carry its own `.git/lazygit.yml`.",
+    open: "Whether lazygit creates its config file at first start, and whether several files really merge." },
+  fastfetch: { name: "fastfetch",
+    admin: [["/etc/xdg/fastfetch/", "Not there on a fresh install."], ["/etc/fastfetch/", "Not there on a fresh install."]],
+    user: [["~/.config/fastfetch/config.jsonc", "Not there on a fresh install."]],
+    state: [],
+    fresh: "The package ships no config file. It prints its built-in list of modules.",
+    min: "Nothing.",
+    layer: "It looks in the user's folder, then the two system folders, and uses the first file it finds alone. Nothing is merged.",
+    open: "" },
+  btop: { name: "btop",
+    admin: [],
+    user: [["~/.config/btop/btop.conf", "Written by btop itself."], ["~/.config/btop/themes/", "Theme files."]],
+    state: [],
+    fresh: "The package ships no config file. btop writes `~/.config/btop/btop.conf` itself, with every setting in it, and rewrites it when a setting changes.",
+    min: "Nothing.",
+    layer: "One file, which the program owns. No include and no system-wide location. It accepts another path with `--config`. Noctalia's btop template edits this file itself to select its theme.",
+    open: "" },
+  firefox: { name: "Firefox",
+    admin: [["/etc/firefox/policies/policies.json", "One file for all policies. Not there on a fresh install."]],
+    user: [],
+    state: [["the Firefox profile", "Everything the user sets."]],
+    fresh: "Installed on a fresh Fedora Workstation. The package carries Fedora's own default preferences inside `/usr/lib64/firefox/`. There is no policies file.",
+    min: "Nothing.",
+    layer: "Policies sit above the browser's defaults and under or over the user's profile, depending on the policy: some only set a starting value, others are enforced. One file, no include.",
+    open: "" },
+  chromium: { name: "Chromium",
+    admin: [["/etc/chromium/policies/managed/*.json", "Enforced."],
+            ["/etc/chromium/policies/recommended/*.json", "A starting value the user can change."],
+            ["/etc/chromium/chromium.conf, master_preferences", "Owned by the package: launcher flags and first-run profile defaults."]],
+    user: [],
+    state: [["~/.config/chromium/", "The profile."]],
+    fresh: "Not on a fresh Fedora. Its package creates `/etc/chromium/policies/` empty. Fedora names the launcher `chromium-browser`, not `chromium`.",
+    min: "Nothing.",
+    layer: "Every .json file in a policy folder is read, so policies can be split over as many files as wanted.",
+    open: "" },
+  qt6ct: { name: "qt6ct",
+    admin: [],
+    user: [["~/.config/qt6ct/qt6ct.conf", "Written by qt6ct when its settings window is used."], ["~/.config/qt6ct/colors/", "Colour schemes."]],
+    state: [],
+    fresh: "Not on a fresh Fedora. Installing it changes nothing by itself: Qt apps use it only when `QT_QPA_PLATFORMTHEME=qt6ct` is set in the session.",
+    min: "That one environment variable, set for the whole session.",
+    layer: "One file. No include, and no system-wide location was found in the program.",
+    open: "" },
+  gtk: { name: "GNOME settings (GTK apps)",
+    admin: [["/etc/dconf/db/local.d/", "Keyfiles, compiled with `dconf update`. Empty on a fresh install."]],
+    user: [],
+    state: [["~/.config/dconf/user", "Written through gsettings and settings apps."]],
+    fresh: "GTK apps read GNOME's settings. The defaults come from each app's schema and Fedora's own database. The stock profile reads the user's database first, then `local`, `site` and `distro`.",
+    min: "Nothing.",
+    layer: "The system databases are defaults; whatever the user has set wins.",
+    open: "" },
+  claude: { name: "Claude Code",
+    admin: [["/etc/claude-code/managed-settings.json", "Overrides the user's settings; it enforces, it does not set defaults."]],
+    user: [["~/.claude/settings.json", "Also written by Claude Code itself."], ["~/.claude/themes/", "Custom theme files."]],
+    state: [],
+    fresh: "Not on a fresh Fedora and not packaged for it. Anthropic's install script puts it in the user's home folder.",
+    min: "A sign-in.",
+    layer: "The user's settings file, with the system file over it.",
+    open: "" }
+};
+
+const GROUPS = [
+  ["system", "System"], ["desktop", "Desktop"], ["tools", "Desktop tools"], ["theme", "Theme"],
+  ["terminal", "Terminal and shell"], ["apps", "Editor and browser"]
+];
+
+// Features: what gets installed.
+//   cfg     the config it needs: [program, what]. Where that config is kept is not decided here.
+//   plugin / tb / tc   its Noctalia plugin and theme templates
+//   run     [when, command]
+const F = [
+  // ---------------------------------------------------------------- system
+  { id: "repos", g: "system", name: "Terra repository", tag: "for two packages",
+    what: "The third-party repo that the login screen and the screen recorder come from. Everything else in the base is in Fedora's own repos.",
+    needs: [] },
+  { id: "gpu", g: "system", hw: "AMD GPU only", name: "Hardware video decode", tag: "Mesa freeworld drivers",
+    what: "Hardware video decoding on machines with an AMD GPU. Not installed elsewhere.",
+    needs: [],
+    note: ["RPM Fusion is only needed for these drivers, so it is added only on a machine with an AMD GPU. With codecs dropped, nothing else in the setup comes from it."] },
+  { id: "updates", g: "system", name: "Update downloads", tag: "daily, download only",
+    what: "Downloads updates in the background. Installing them stays manual.",
+    needs: [] },
+  { id: "keyring", g: "system", name: "Keyring unlock", tag: "gnome-keyring-pam",
+    what: "Unlocks the keyring with the login password, so no keyring prompt appears after login.",
+    needs: [["greeter", "the login screen's PAM config is what calls it"]],
+    note: ["A fresh Fedora Workstation does not have this package: it is in none of the default package groups, and nothing in GNOME requires it. Without it the login screen's keyring step is skipped silently and a keyring prompt appears after login."] },
+
+  // --------------------------------------------------------------- desktop
+  { id: "niri", g: "desktop", name: "niri", tag: "the window manager",
+    what: "The compositor: layout, window rules, and every keybind.",
+    needs: [["palette", "its colours are the palette's"]],
+    note: ["niri's package recommends `alacritty`, `fuzzel`, `swaylock` and `waybar`, which kitty and Noctalia replace. Installing niri without its recommended packages keeps them off the machine.",
+           "`playerctl` is there so the media keys work; niri's package does not bring it."] },
+  { id: "noctalia", g: "desktop", name: "Noctalia", tag: "bars, launcher, panels",
+    what: "The desktop shell: three bars, launcher, notifications, control center, clipboard, session menu. It also renders the theme and hosts the plugins.",
+    needs: [["niri", "niri starts it, and its panels are opened by niri binds"], ["fonts", "its config names JetBrains Mono"]],
+    note: ["Idle timers, lock screen, night light and weather are left at Noctalia's defaults on purpose."] },
+  { id: "greeter", g: "desktop", name: "Login screen", tag: "Noctalia Greeter in place of GDM",
+    what: "Noctalia's login screen, in the palette's colours.",
+    needs: [["repos", "the package is in Terra"], ["palette", "its colours are the palette's"],
+            ["fonts", "it uses JetBrains Mono"], ["noctalia", "Noctalia syncs the colours to it"]] },
+
+  // ----------------------------------------------------------------- tools
+  { id: "screenshots", g: "tools", name: "Screenshots", tag: "window, region, screen",
+    what: "Three keys. Region and screen go through Noctalia. The window shot is taken by niri, then handed to Noctalia's annotator.",
+    needs: [["niri", "the keys are niri binds, and niri takes the window shot"], ["noctalia", "capture and the annotator"]] },
+  { id: "p-displays", g: "tools", name: "Displays", tag: "resolution, scale, position; kept across restarts",
+    what: "A panel for display settings, and a script of ours that makes what you set there stick. niri applies a change made in the panel but does not save it, so by itself the change is gone at the next login. The script saves each display's settings to a file niri loads at its next start.",
+    needs: [["noctalia", "the panel is a Noctalia plugin, and the script sets the taskbar's width through Noctalia"], ["niri", "it changes niri's displays, niri starts the script, and niri loads the saved file"]],
+    note: ["The script also keeps Noctalia's taskbar as wide as the display allows. That width is a fixed number in Noctalia's settings, and the right number depends on the resolution and scale."] },
+  { id: "p-defaultapps", g: "tools", name: "Default apps", tag: "browser and others",
+    what: "A panel for choosing default apps. The browser key opens whatever is set here.",
+    needs: [["noctalia", "it is a Noctalia plugin"]] },
+  { id: "p-recorder", g: "tools", name: "Screen recorder", tag: "with a bar widget",
+    what: "Screen recording, started and stopped with a key, with a widget in the top bar.",
+    needs: [["noctalia", "it is a Noctalia plugin"], ["repos", "the package is in Terra"], ["niri", "the key is a niri bind"]],
+    note: ["It records only where the graphics card can encode H.264. With codecs dropped from scope it does not work in a VM, or on a machine whose driver lacks H.264 encoding."] },
+  { id: "p-cheatsheet", g: "tools", name: "Keybind cheatsheet", tag: "every key, on one panel",
+    what: "Shows every keybind.",
+    needs: [["noctalia", "it is a Noctalia plugin"], ["niri", "it reads niri's binds"]] },
+  { id: "p-colorpicker", g: "tools", name: "Colour picker", tag: "pick from the screen",
+    what: "Picks a colour from the screen.",
+    needs: [["noctalia", "it is a Noctalia plugin"], ["niri", "the key is a niri bind"]],
+    note: ["The plugin's default tool, hyprpicker, is not packaged for Fedora, so it is set to `grim` and `slurp`."] },
+  { id: "bitwarden", g: "tools", extra: true, name: "Bitwarden", tag: "launcher plugin and browser extension",
+    what: "The `bw` command, a launcher plugin, and the extension in the main browser.",
+    needs: [["noctalia", "the plugin"], ["firefox", "the extension goes here by default"], ["chromium", "or here, when Chromium is installed"]] },
+  { id: "protonvpn", g: "tools", extra: true, name: "Proton VPN", tag: "CLI and a panel",
+    what: "Proton's command-line client and a VPN panel.",
+    needs: [["noctalia", "the plugin"]] },
+  { id: "tailscale", g: "tools", extra: true, name: "Tailscale", tag: "service and a panel",
+    what: "Tailscale and a panel for peers and exit nodes.",
+    needs: [["noctalia", "the plugin"]] },
+
+  // ----------------------------------------------------------------- theme
+  { id: "palette", g: "theme", name: "Palette", tag: "Ayu Mirage, one source",
+    what: "One palette file drives every colour. Noctalia renders it into each program's own format through templates: its built-in ones, community ones it downloads, and two of ours. Each program's own feature registers the template for that program.",
+    needs: [["noctalia", "Noctalia renders the templates"]],
+    note: ["Community templates download on first use, and an apply that races the download skips them. A second apply once the desktop is up picks them up.",
+           "Noctalia's built-in templates wire themselves in. The niri one adds `include \"noctalia.kdl\"` to `~/.config/niri/config.kdl`, the kitty one adds an include to `kitty.conf`, and the btop one sets btop's theme. The niri one needs `~/.config/niri/config.kdl` to exist: without it, it warns and does nothing."] },
+  { id: "fonts", g: "theme", name: "Font", tag: "JetBrains Mono",
+    what: "The one font, used by the terminal, Noctalia and the login screen.", needs: [] },
+  { id: "gtk", g: "theme", name: "GTK apps", tag: "dark, palette colours",
+    what: "GTK apps follow the palette and prefer dark.",
+    note: ["Nothing of ours is needed beyond the package. Noctalia's own GTK template selects `adw-gtk3-dark` through gsettings when that theme is installed, and Noctalia's `sync_color_scheme` setting, on by default, keeps the dark preference in step."],
+    needs: [["palette", "the templates write the colours"]] },
+  { id: "qt", g: "theme", name: "Qt apps", tag: "qt6ct, palette colours",
+    what: "Qt apps take their colours from qt6ct, which reads a file Noctalia generates.",
+    note: ["Noctalia's Qt template writes the colour file and nothing else, so both of these are ours to set.",
+           "Open: the prototype also set `style=Fusion` and `standard_dialogs=default` in qt6ct's file. They look like qt6ct's own defaults; not yet confirmed."],
+    needs: [["palette", "the template writes the colours"], ["niri", "the variable is set in niri's environment"]] },
+
+  // -------------------------------------------------------------- terminal
+  { id: "kitty", g: "terminal", name: "kitty", tag: "the terminal",
+    what: "The terminal.",
+    note: ["Noctalia's own kitty template adds the line that loads its colours to the user's `kitty.conf` itself, creating the file if needed. So that line is not ours to write."],
+    needs: [["palette", "its config loads the generated theme"], ["fonts", "its config names the font"], ["niri", "the key is a niri bind"]] },
+  { id: "bash", g: "terminal", name: "Shell additions", tag: "eza, bat, fzf, aliases",
+    what: "`eza` as `ls`, `bat` for man pages, `fzf` on Ctrl+R / Ctrl+T / Alt+C, `tldr`, `jq`, and a few aliases. Noctalia's fzf template only writes the colour file; loading it in the shell is ours to do.",
+    needs: [["palette", "fzf's colours are generated"]] },
+  { id: "fastfetch", g: "terminal", name: "fastfetch greeting", tag: "system summary in a new terminal",
+    what: "The system summary shown when a terminal opens, in the palette's colours.",
+    needs: [["palette", "the template writes the colours into its config"]],
+    note: ["Nothing of ours goes into fastfetch's own config: the module list is its default and Noctalia's template merges the colours in.",
+           "Noctalia's fastfetch template refuses to run if fastfetch has no config file, and it needs `jq`. So the file has to be created once, by fastfetch itself."] },
+  { id: "btop", g: "terminal", name: "btop", tag: "system monitor",
+    what: "The system monitor, in the palette's colours.",
+    note: ["Nothing of ours goes into btop's config. Noctalia's own btop template writes the theme file and then sets `color_theme` in `btop.conf` itself. It only does so if `btop.conf` already exists, and btop creates that file the first time it runs."],
+    needs: [["palette", "the template writes its theme"]] },
+  { id: "nvm", g: "terminal", name: "Node through nvm", tag: "current LTS",
+    what: "nvm in ~/.nvm with the current LTS as default, beside Fedora's own Node.",
+    needs: [] },
+  { id: "claude", g: "terminal", extra: true, name: "Claude Code", tag: "themed, with a Neovim split",
+    what: "Claude Code in the palette's colours, with a split inside Neovim.",
+    needs: [["palette", "the template writes its theme"], ["nvim", "the split is a LazyVim extra"]] },
+
+  { id: "nvim", g: "apps", name: "Neovim", tag: "LazyVim",
+    what: "Neovim with LazyVim, coloured from the palette.",
+    needs: [["palette", "our template renders its colours"], ["lazygit", "opened inside it"]],
+    note: ["The palette file Neovim reads is created empty at install, because Neovim is started during the install, before Noctalia has run. Our colour scheme has to skip its recolouring while the palette is empty. That guard is not written or tested yet.",
+           "That file is `~/.local/state/npndz_dotfiles/nvim/palette.lua`, so our colour scheme has to load it from that path. The prototype's code loads it from Neovim's own folder and needs that one change."] },
+  { id: "lazygit", g: "apps", name: "lazygit", tag: "with delta",
+    what: "The git interface, with side-by-side diffs through delta.",
+    needs: [] },
+  { id: "firefox", g: "apps", name: "Firefox", tag: "themed, the default browser",
+    what: "Firefox in the palette's colours through the Pywalfox extension, with DuckDuckGo as the search engine. The default browser unless Chromium is installed.",
+    needs: [["palette", "the template carries the colours"], ["noctalia", "its helper sends them to Firefox"], ["niri", "window rules"]],
+    note: ["A new Firefox has no colours until they are sent once, and that only works after Firefox has started and loaded the extension."] },
+  { id: "chromium", g: "apps", extra: true, name: "Chromium", tag: "themed, becomes the default browser",
+    what: "Chromium as the default browser, in the palette's colours, with DuckDuckGo as a starting search engine.",
+    needs: [["palette", "the template colours it"], ["niri", "window rules"], ["p-defaultapps", "where the user changes the default afterwards"]] }
+];
+
+// Taken out of scope during planning. Kept so the reason is not lost.
+const DROPPED = [
+  ["GitHub CLI as an extra", "2026-11-28",
+   "Moved to the author's own post-install notes. Nothing in the setup needs it: the install fetches public repos over HTTPS with no sign-in."],
+  ["Joplin as an extra", "2026-11-28",
+   "Moved to the author's own post-install notes. It is a personal choice of notes app, not part of the setup."],
+  ["Microsoft Teams as an extra", "2026-11-28",
+   "It had nothing of its own to install: it was Chromium plus steps for the user to do by hand."],
+  ["Setting Firefox as the default browser", "2026-11-27",
+   "Fedora's own `/usr/share/applications/mimeapps.list` already names Firefox for web links, on any desktop."],
+  ["Installing `firefox`, `git` and `unzip`", "2026-11-27",
+   "Fedora Workstation installs all three itself."],
+  ["Setting btop's theme, GTK's dark theme, and the colour includes for kitty and niri", "2026-11-27",
+   "Noctalia's own templates do each of these when they render."],
+  ["RPM Fusion on every machine", "2026-11-27",
+   "Only the AMD drivers need it, so it is added only with them."],
+  ["Codecs (`libavcodec-freeworld`)", "2026-11-27",
+   "Not this project's job. It was there because a VM has no hardware encoder, so the screen recorder fell back to the processor, which needs the package."],
+  ["`libva-utils`", "2026-11-27",
+   "Its only use was `vainfo`, to detect a hardware encoder and decide on the recorder's processor fallback. That fallback went with the codecs."]
+];
+
+// Each feature as a folder: its name, its script line by line, its files.
+const FOLDER = {
+ "repos": {
+  "dir": "terra_repo",
+  "script": [
+   [
+    "sudo dnf install -y --nogpgcheck --repofrompath \"terra,https://repos.fyralabs.com/terra$(rpm -E %fedora)\" terra-release terra-gpg-keys",
+    "Adds the Terra repository, where the login screen and the screen recorder are packaged. This is Terra's own install command: it reads the release package straight from Terra's address, since the repository is not set up yet."
+   ]
+  ],
+  "files": []
+ },
+ "gpu": {
+  "dir": "amd_video",
+  "script": [
+   [
+    "grep -qx 0x1002 /sys/class/drm/card*/device/vendor || exit 0",
+    "Stops here on a machine without an AMD GPU: `0x1002` is AMD's vendor number, as the kernel reports it for each graphics card. Nothing below runs."
+   ],
+   [
+    "sudo dnf install -y \"https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm\"",
+    "Adds the RPM Fusion free repository, where these drivers are, by installing its release package for this Fedora version."
+   ],
+   [
+    "sudo dnf install -y mesa-va-drivers-freeworld",
+    "Installs the driver for hardware video decoding."
+   ],
+   [
+    "rpm -q mesa-vulkan-drivers-freeworld >/dev/null || sudo dnf swap -y mesa-vulkan-drivers mesa-vulkan-drivers-freeworld",
+    "Replaces Fedora's Vulkan driver package with the RPM Fusion one, unless that has been done already."
+   ]
+  ],
+  "files": []
+ },
+ "updates": {
+  "dir": "update_downloads",
+  "script": [
+   [
+    "sudo dnf install -y dnf5-plugin-automatic",
+    "Installs the package. Its own default is to download updates and not install them."
+   ],
+   [
+    "sudo systemctl enable --now dnf5-automatic.timer",
+    "Turns on the daily timer."
+   ]
+  ],
+  "files": []
+ },
+ "keyring": {
+  "dir": "keyring_unlock",
+  "script": [
+   [
+    "sudo dnf install -y gnome-keyring-pam",
+    "Installs the package. The login screen's own login setup already calls it when it is present."
+   ]
+  ],
+  "files": []
+ },
+ "niri": {
+  "dir": "niri",
+  "script": [
+   [
+    "touch ~/.local/state/npndz_dotfiles/niri/background.kdl",
+    "Creates `~/.local/state/npndz_dotfiles/niri/background.kdl`, empty, if it is not there yet. niri needs the file to exist before it will accept the line that loads it. Noctalia fills it in at first login, and niri picks the change up by itself."
+   ],
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/niri/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "niri_add_config niri_background.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/niri/niri_background.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`. That file loads the background file created on the line above."
+   ],
+   [
+    "niri_add_import",
+    "Adds the one import to the user's own `~/.config/niri/config.kdl`: `include \"~/.local/state/npndz_dotfiles/niri/config.kdl\"`. On a fresh machine that file does not exist yet, so it is created with this line. If the line is already there, nothing changes. If the record says it was added before and it is gone, the user removed it, and it is left out."
+   ],
+   [
+    "noctalia_add_template builtin niri",
+    "Adds `niri` to the built-in template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. This is what colours niri: Noctalia writes the border and focus ring colours to `~/.config/niri/noctalia.kdl` and adds its own include for that file to the user's niri config."
+   ],
+   [
+    "noctalia_add_custom_template niri_background_template.kdl ~/.local/state/npndz_dotfiles/niri/background.kdl",
+    "Declares our template in Noctalia's config: the template file, and the file to write the result to. Noctalia fills that file in at first login and again whenever the palette changes."
+   ],
+   [
+    "sudo dnf install -y --setopt=install_weak_deps=False niri",
+    "Installs niri without the packages it recommends (alacritty, fuzzel, swaylock, waybar), which this setup replaces."
+   ],
+   [
+    "sudo dnf install -y playerctl",
+    "Installs the tool the media keys call."
+   ]
+  ],
+  "files": [
+   [
+    "niri.kdl",
+    "ff-niri-0",
+    "Only what differs from niri's built-in defaults, plus the keys that are niri's own. Keys that belong to another feature are in that feature's folder."
+   ],
+   [
+    "niri_background.kdl",
+    "ff-palette-3",
+    "One line: it loads the background colours our template produces. niri's other colours do not come through here."
+   ],
+   [
+    "niri_background_template.kdl",
+    "ff-palette-2",
+    "Our template. Noctalia fills in the colours and writes the result to `~/.local/state/npndz_dotfiles/niri/background.kdl`."
+   ]
+  ]
+ },
+ "noctalia": {
+  "dir": "noctalia",
+  "script": [
+   [
+    "noctalia_add_config noctalia.toml",
+    "Adds `~/.local/share/npndz_dotfiles/features/noctalia/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "noctalia_add_import",
+    "Adds the one import to the user's own `~/.config/noctalia/config.toml`: an `[include]` of `~/.local/state/npndz_dotfiles/noctalia/config.toml`. On a fresh machine that file does not exist yet, so it is created with this line. If the line is already there, nothing changes. If the record says it was added before and it is gone, the user removed it, and it is left out."
+   ],
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/noctalia/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "sudo dnf install -y noctalia",
+    "Installs Noctalia."
+   ],
+   [
+    "touch ~/.local/state/noctalia/.setup-complete",
+    "Creates the marker that makes Noctalia skip its first-start wizard."
+   ]
+  ],
+  "files": [
+   [
+    "noctalia.toml",
+    "ff-noctalia-0",
+    "Bars, widgets, launcher, panels, fonts and the rest of the shell's look. Idle timers, lock screen, night light and weather are left at Noctalia's defaults on purpose."
+   ],
+   [
+    "niri.kdl",
+    "ff-noctalia-7",
+    "Starts Noctalia with niri, and the keys that call it."
+   ],
+   [
+    "emoji_picker",
+    "ff-noctalia-emoji",
+    "A script of ours, run by the emoji key."
+   ],
+   [
+    "first_login",
+    "ff-noctalia-first-login",
+    "A script of ours. Noctalia runs it once, at the first login after an install: it runs the commands the features queued, then removes the list and its own entry."
+   ]
+  ]
+ },
+ "greeter": {
+  "dir": "login_screen",
+  "script": [
+   [
+    "noctalia_add_config noctalia.toml",
+    "Adds `~/.local/share/npndz_dotfiles/features/login_screen/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "sudo dnf install -y noctalia-greeter",
+    "Installs the greeter, which brings greetd with it."
+   ],
+   [
+    "sudo install -o greetd -g greetd -m 644 greeter.toml /var/lib/noctalia-greeter/greeter.toml",
+    "Copies this feature's `greeter.toml` to where the login screen reads its settings, owned by its system user. This is the one config that has to be copied outside the home folder: the login screen runs as a system user that cannot see it."
+   ],
+   [
+    "sudo sed -i 's|^command = .*|command = \"/usr/bin/noctalia-greeter-session -- --session Niri\"|' /etc/greetd/config.toml",
+    "Changes the one line in greetd's config that names what it starts, so it starts the Noctalia greeter with niri as the session."
+   ],
+   [
+    "./sync_palette",
+    "Runs this feature's own script, which gives the login screen the palette's colours and the font before the first login."
+   ],
+   [
+    "sudo noctalia-greeter passwordless-sync enable \"$USER\"",
+    "Lets Noctalia sync later colour changes to the greeter without asking for a password."
+   ],
+   [
+    "sudo systemctl disable gdm.service",
+    "Stops GDM from starting at the next boot. It is not stopped now: that would end the session the install is running in."
+   ],
+   [
+    "sudo systemctl enable greetd.service",
+    "Makes greetd the login manager from the next boot."
+   ],
+   [
+    "at_first_login \"noctalia msg greeter-sync\"",
+    "Queues that command to run once, the first time the desktop is up."
+   ]
+  ],
+  "files": [
+   [
+    "greeter.toml",
+    "ff-greeter-0",
+    ""
+   ],
+   [
+    "noctalia.toml",
+    "ff-greeter-1",
+    "Keeps the login screen's colours in step with the palette."
+   ],
+   [
+    "sync_palette",
+    "ff-greeter-sync",
+    "A script of ours, from the first build with its paths changed; not yet run in this layout. It turns the palette into the form the login screen wants and hands it over through the greeter's own helper."
+   ]
+  ]
+ },
+ "screenshots": {
+  "dir": "screenshots",
+  "script": [
+   [
+    "noctalia_add_config noctalia.toml",
+    "Adds `~/.local/share/npndz_dotfiles/features/screenshots/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/screenshots/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ]
+  ],
+  "files": [
+   [
+    "screenshot_window",
+    "ff-screenshots-0",
+    "A script of ours, run by the window screenshot key in this feature's `niri.kdl`."
+   ],
+   [
+    "niri.kdl",
+    "ff-screenshots-1",
+    ""
+   ],
+   [
+    "noctalia.toml",
+    "ff-screenshots-2",
+    ""
+   ]
+  ]
+ },
+ "p-displays": {
+  "dir": "displays",
+  "script": [
+   [
+    "touch ~/.local/state/npndz_dotfiles/niri/displays.kdl",
+    "Creates `~/.local/state/npndz_dotfiles/niri/displays.kdl`, empty, if it is not there yet. This is where our `display_watch` script saves your display settings, rewriting the file each time you change them. It lives here because nothing may write into the repo. niri loads it through the last line of this feature's `niri.kdl`, which is registered two lines down. An existing file is never overwritten, so settings saved earlier survive a reinstall."
+   ],
+   [
+    "noctalia_add_plugin raycursive/niri-displays",
+    "Adds the Displays panel, a Noctalia plugin, to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. The panel is where you change display settings."
+   ],
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/displays/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`. That file does three things: the key that opens the panel, starting `display_watch` at login, and loading the settings file put in place on the first line."
+   ]
+  ],
+  "files": [
+   [
+    "niri.kdl",
+    "ff-p-displays-0",
+    "The key, the line that starts our script, and the line that loads what the script saved."
+   ],
+   [
+    "display_watch",
+    null,
+    "Our script, in Python. While niri runs, it watches for display changes and writes each connected display's resolution, refresh rate, scale, rotation and position to `~/.local/state/npndz_dotfiles/niri/displays.kdl`, the file this feature's script creates at install. It also keeps Noctalia's taskbar as wide as the display allows. Not written out here."
+   ]
+  ]
+ },
+ "p-defaultapps": {
+  "dir": "default_apps",
+  "script": [
+   [
+    "noctalia_add_config noctalia.toml",
+    "Adds `~/.local/share/npndz_dotfiles/features/default_apps/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "noctalia_add_plugin thaer99ob/default-apps",
+    "Adds it to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ]
+  ],
+  "files": [
+   [
+    "noctalia.toml",
+    "ff-p-defaultapps-0",
+    ""
+   ]
+  ]
+ },
+ "p-recorder": {
+  "dir": "screen_recorder",
+  "script": [
+   [
+    "noctalia_add_config noctalia.toml",
+    "Adds `~/.local/share/npndz_dotfiles/features/screen_recorder/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "noctalia_add_plugin noctalia/screen_recorder",
+    "Adds it to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/screen_recorder/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "sudo dnf install -y gpu-screen-recorder",
+    "Installs the package."
+   ]
+  ],
+  "files": [
+   [
+    "noctalia.toml",
+    "ff-p-recorder-0",
+    ""
+   ],
+   [
+    "niri.kdl",
+    "ff-p-recorder-1",
+    ""
+   ]
+  ]
+ },
+ "p-cheatsheet": {
+  "dir": "keybind_cheatsheet",
+  "script": [
+   [
+    "noctalia_add_plugin kenn/keybind-cheatsheet",
+    "Adds it to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/keybind_cheatsheet/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "at_first_login \"noctalia msg plugin kenn/keybind-cheatsheet:data all refresh\"",
+    "Queues that command to run once, the first time the desktop is up, so the cheatsheet reads the keybinds."
+   ]
+  ],
+  "files": [
+   [
+    "niri.kdl",
+    "ff-p-cheatsheet-0",
+    ""
+   ]
+  ]
+ },
+ "p-colorpicker": {
+  "dir": "colour_picker",
+  "script": [
+   [
+    "noctalia_add_config noctalia.toml",
+    "Adds `~/.local/share/npndz_dotfiles/features/colour_picker/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "noctalia_add_plugin oldirtty/color_picker",
+    "Adds it to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/colour_picker/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "sudo dnf install -y grim slurp",
+    "Installs the two tools the plugin is set to use."
+   ]
+  ],
+  "files": [
+   [
+    "noctalia.toml",
+    "ff-p-colorpicker-0",
+    ""
+   ],
+   [
+    "niri.kdl",
+    "ff-p-colorpicker-1",
+    ""
+   ]
+  ]
+ },
+ "bitwarden": {
+  "dir": "bitwarden",
+  "script": [
+   [
+    "noctalia_add_config noctalia.toml",
+    "Adds `~/.local/share/npndz_dotfiles/features/bitwarden/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "noctalia_add_plugin noctalia/bitwarden",
+    "Adds it to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "curl -fsSL -o /tmp/bw.zip \"https://bitwarden.com/download/?app=cli&platform=linux\"",
+    "Downloads Bitwarden's command-line tool, which the plugin uses. It is not packaged for Fedora."
+   ],
+   [
+    "unzip -q -o /tmp/bw.zip bw -d ~/.local/bin",
+    "Takes the `bw` command out of the zip and puts it in `~/.local/bin/`."
+   ],
+   [
+    "chmod +x ~/.local/bin/bw",
+    "Makes sure the command can be run."
+   ],
+   [
+    "if command -v chromium-browser >/dev/null; then sudo ln -sf ~/.local/share/npndz_dotfiles/features/bitwarden/chromium_policy.json /etc/chromium/policies/managed/npndz_bitwarden.json",
+    "If Chromium is installed: links this feature's `chromium_policy.json` into Chromium's managed policy folder, which makes Chromium install the extension."
+   ],
+   [
+    "else firefox_add_policy firefox_policy.json; fi",
+    "Otherwise: merges the policy that makes Firefox install the extension into Firefox's policy file."
+   ],
+   [
+    "tell_user \"Bitwarden: set the server address if self-hosted, log in to the plugin (/bw), log in to the extension.\"",
+    "Adds that line to the list of steps shown to the user at the end."
+   ]
+  ],
+  "files": [
+   [
+    "noctalia.toml",
+    "ff-bitwarden-0",
+    ""
+   ],
+   [
+    "firefox_policy.json",
+    "ff-bitwarden-1",
+    ""
+   ],
+   [
+    "chromium_policy.json",
+    "ff-bitwarden-2",
+    ""
+   ]
+  ]
+ },
+ "protonvpn": {
+  "dir": "protonvpn",
+  "script": [
+   [
+    "noctalia_add_plugin riversyx/noctaproton-vpn",
+    "Adds it to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "rpm=\"$(curl -fsSL https://repo.protonvpn.com/fedora-$(rpm -E %fedora)-stable/protonvpn-stable-release/ | grep -o 'protonvpn-stable-release-[0-9][0-9.-]*\\.noarch\\.rpm' | sort -V | tail -1)\"",
+    "Finds the name of Proton's newest repository package for this Fedora version. Proton gives no fixed address for it, so the script reads the folder listing and takes the highest version."
+   ],
+   [
+    "sudo dnf install -y \"https://repo.protonvpn.com/fedora-$(rpm -E %fedora)-stable/protonvpn-stable-release/$rpm\"",
+    "Adds Proton's repository by installing that package."
+   ],
+   [
+    "sudo dnf install -y proton-vpn-cli",
+    "Installs Proton's command-line client."
+   ],
+   [
+    "tell_user \"Proton VPN: sign in from its panel (/p proton).\"",
+    "Adds that line to the list of steps shown to the user at the end."
+   ]
+  ],
+  "files": []
+ },
+ "tailscale": {
+  "dir": "tailscale",
+  "script": [
+   [
+    "noctalia_add_plugin davemhammer/tailscale",
+    "Adds it to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "sudo dnf install -y tailscale",
+    "Installs Tailscale."
+   ],
+   [
+    "sudo systemctl enable --now tailscaled",
+    "Turns the service on and starts it."
+   ],
+   [
+    "tell_user \"Tailscale: sudo tailscale up --operator=$USER\"",
+    "Adds that line to the list of steps shown to the user at the end."
+   ]
+  ],
+  "files": []
+ },
+ "palette": {
+  "dir": "theme",
+  "script": [
+   [
+    "mkdir -p ~/.config/noctalia/palettes",
+    "Makes the one folder where Noctalia looks for palettes."
+   ],
+   [
+    "ln -sf ~/.local/share/npndz_dotfiles/features/theme/Ayu_Mirage.json ~/.config/noctalia/palettes/",
+    "Links the palette into it. Noctalia names a palette after its file, so this shows as `Ayu_Mirage`."
+   ],
+   [
+    "noctalia_add_config noctalia.toml",
+    "Adds `~/.local/share/npndz_dotfiles/features/theme/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "at_first_login \"noctalia msg templates-apply\"",
+    "Queues a second template run for the first time the desktop is up, to catch community templates that were still downloading."
+   ]
+  ],
+  "files": [
+   [
+    "Ayu_Mirage.json",
+    null,
+    "The Ayu Mirage palette, with Noctalia's Ayu accents and wider surface steps. Noctalia names a palette after its file, so this is the name it shows. Not written out here."
+   ],
+   [
+    "noctalia.toml",
+    "ff-palette-1",
+    "Selects the palette."
+   ]
+  ]
+ },
+ "fonts": {
+  "dir": "font",
+  "script": [
+   [
+    "sudo dnf install -y jetbrains-mono-fonts",
+    "Installs the font."
+   ]
+  ],
+  "files": []
+ },
+ "gtk": {
+  "dir": "gtk_apps",
+  "script": [
+   [
+    "noctalia_add_template builtin gtk3",
+    "Adds `gtk3` to the built-in template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "noctalia_add_template builtin gtk4",
+    "The same, for `gtk4`."
+   ],
+   [
+    "sudo dnf install -y adw-gtk3-theme",
+    "Installs the theme Noctalia's GTK template selects."
+   ]
+  ],
+  "files": []
+ },
+ "qt": {
+  "dir": "qt_apps",
+  "script": [
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/qt_apps/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "noctalia_add_template builtin qt",
+    "Adds `qt` to the built-in template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. Noctalia then writes the colour file."
+   ],
+   [
+    "sudo dnf install -y qt6ct",
+    "Installs qt6ct."
+   ],
+   [
+    "set_value qt6ct Appearance/color_scheme_path \"$HOME/.config/qt6ct/colors/noctalia.conf\"",
+    "Sets that one value in `~/.config/qt6ct/qt6ct.conf`, following the rule for programs that cannot import: only if we have not set it before, or it is still what we set."
+   ],
+   [
+    "set_value qt6ct Appearance/custom_palette true",
+    "The same, for the value that makes qt6ct use the colour file."
+   ]
+  ],
+  "files": [
+   [
+    "niri.kdl",
+    "ff-qt-0",
+    ""
+   ]
+  ]
+ },
+ "kitty": {
+  "dir": "kitty",
+  "script": [
+   [
+    "kitty_add_config kitty.conf",
+    "Adds an include of `~/.local/share/npndz_dotfiles/features/kitty/kitty.conf` to `~/.local/state/npndz_dotfiles/kitty/config.conf`."
+   ],
+   [
+    "kitty_add_import",
+    "Adds the one import to the user's own `~/.config/kitty/kitty.conf`: `include ~/.local/state/npndz_dotfiles/kitty/config.conf`. On a fresh machine that file does not exist yet, so it is created with this line. If the line is already there, nothing changes. If the record says it was added before and it is gone, the user removed it, and it is left out."
+   ],
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/kitty/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "noctalia_add_template builtin kitty",
+    "Adds `kitty` to the built-in template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. Noctalia then writes the colours and adds its own include to the user's kitty config."
+   ],
+   [
+    "sudo dnf install -y kitty",
+    "Installs kitty."
+   ]
+  ],
+  "files": [
+   [
+    "kitty.conf",
+    "ff-kitty-0",
+    ""
+   ],
+   [
+    "niri.kdl",
+    "ff-kitty-1",
+    ""
+   ]
+  ]
+ },
+ "bash": {
+  "dir": "shell",
+  "script": [
+   [
+    "bash_add_config bash.sh",
+    "Adds a line that sources `~/.local/share/npndz_dotfiles/features/shell/bash.sh` to `~/.local/state/npndz_dotfiles/bash/config.sh`."
+   ],
+   [
+    "bash_add_import",
+    "Adds the one import to the user's own `~/.bashrc`: a line that sources `~/.local/state/npndz_dotfiles/bash/config.sh`. The file is there already on Fedora, so the line is added to it. If the line is already there, nothing changes. If the record says it was added before and it is gone, the user removed it, and it is left out."
+   ],
+   [
+    "noctalia_add_template community fzf",
+    "Adds `fzf` to the community template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. Noctalia then writes the colour file that `bash.sh` loads."
+   ],
+   [
+    "sudo dnf install -y eza bat fzf tldr jq",
+    "Installs the tools."
+   ]
+  ],
+  "files": [
+   [
+    "bash.sh",
+    "ff-bash-0",
+    ""
+   ]
+  ]
+ },
+ "fastfetch": {
+  "dir": "fastfetch",
+  "script": [
+   [
+    "bash_add_config bash.sh",
+    "Adds a line that sources `~/.local/share/npndz_dotfiles/features/fastfetch/bash.sh` to `~/.local/state/npndz_dotfiles/bash/config.sh`."
+   ],
+   [
+    "noctalia_add_template community fastfetch",
+    "Adds `fastfetch` to the community template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. Noctalia then merges the colours into fastfetch's config."
+   ],
+   [
+    "sudo dnf install -y fastfetch",
+    "Installs fastfetch."
+   ],
+   [
+    "[ -e ~/.config/fastfetch/config.jsonc ] || fastfetch --gen-config",
+    "Has fastfetch write its own default config, if it has none. Noctalia's template needs the file to exist."
+   ]
+  ],
+  "files": [
+   [
+    "bash.sh",
+    "ff-fastfetch-0",
+    ""
+   ]
+  ]
+ },
+ "btop": {
+  "dir": "btop",
+  "script": [
+   [
+    "noctalia_add_template builtin btop",
+    "Adds `btop` to the built-in template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. Noctalia then writes the theme and selects it in btop's config itself."
+   ],
+   [
+    "sudo dnf install -y btop",
+    "Installs btop."
+   ]
+  ],
+  "files": []
+ },
+ "nvm": {
+  "dir": "node",
+  "script": [
+   [
+    "bash_add_config bash.sh",
+    "Adds a line that sources `~/.local/share/npndz_dotfiles/features/node/bash.sh` to `~/.local/state/npndz_dotfiles/bash/config.sh`."
+   ],
+   [
+    "[ -d ~/.nvm ] || git clone -q https://github.com/nvm-sh/nvm.git ~/.nvm",
+    "Fetches nvm into `~/.nvm`, unless it is there already. nvm is not packaged for Fedora."
+   ],
+   [
+    "git -C ~/.nvm checkout -q \"$(git -C ~/.nvm describe --abbrev=0 --tags --match 'v[0-9]*' \"$(git -C ~/.nvm rev-list --tags --max-count=1)\")\"",
+    "Switches that copy to nvm's latest release, which is how nvm's own instructions say to install it by hand."
+   ],
+   [
+    ". ~/.nvm/nvm.sh",
+    "Loads nvm into this script, so the next two lines can use it."
+   ],
+   [
+    "nvm install --lts",
+    "Installs the current long-term-support Node."
+   ],
+   [
+    "nvm alias default \"lts/*\"",
+    "Makes it the default."
+   ]
+  ],
+  "files": [
+   [
+    "bash.sh",
+    "ff-nvm-0",
+    ""
+   ]
+  ]
+ },
+ "claude": {
+  "dir": "claude_code",
+  "script": [
+   [
+    "nvim_add_config nvim.lua",
+    "Adds `~/.local/share/npndz_dotfiles/features/claude_code/nvim.lua` to the plugin specs loaded by `~/.local/state/npndz_dotfiles/nvim/config.lua`."
+   ],
+   [
+    "noctalia_add_template community claude-code",
+    "Adds `claude-code` to the community template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. Noctalia then writes the theme file."
+   ],
+   [
+    "command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash",
+    "Downloads and runs Anthropic's own install script, unless Claude Code is already installed. It is not packaged for Fedora."
+   ],
+   [
+    "set_value claude theme \"custom:noctalia\"",
+    "Sets that one value in `~/.claude/settings.json`, following the rule for programs that cannot import."
+   ],
+   [
+    "tell_user \"Claude Code: run claude and sign in.\"",
+    "Adds that line to the list of steps shown to the user at the end."
+   ]
+  ],
+  "files": [
+   [
+    "nvim.lua",
+    "ff-claude-0",
+    "Turns on LazyVim's Claude Code split."
+   ]
+  ]
+ },
+ "nvim": {
+  "dir": "neovim",
+  "script": [
+   [
+    "touch ~/.local/state/npndz_dotfiles/nvim/palette.lua",
+    "Creates `~/.local/state/npndz_dotfiles/nvim/palette.lua`, empty, if it is not there yet. Neovim is started later in this script, before Noctalia has ever run, so the file has to exist. While it is empty our colour scheme skips its recolouring. Noctalia fills it in at first login."
+   ],
+   [
+    "nvim_add_config nvim.lua",
+    "Adds `~/.local/share/npndz_dotfiles/features/neovim/nvim.lua` to the plugin specs loaded by `~/.local/state/npndz_dotfiles/nvim/config.lua`. That file points the plugin manager at this feature's `lua/` folder, where our preset is."
+   ],
+   [
+    "nvim_add_import",
+    "Adds the one import to the user's own `~/.config/nvim/init.lua`: a line that runs `~/.local/state/npndz_dotfiles/nvim/config.lua`. On a fresh machine that file does not exist yet, so it is created with this line. If the line is already there, nothing changes. If the record says it was added before and it is gone, the user removed it, and it is left out. The one exception: if the user already has an `init.lua` of their own, it is left alone and the import is not added, since two plugin-manager setups in one config conflict. The install then says so in the steps shown at the end."
+   ],
+   [
+    "noctalia_add_custom_template nvim_palette_template.lua ~/.local/state/npndz_dotfiles/nvim/palette.lua \"pkill -SIGUSR1 -x nvim || true\"",
+    "Declares our template in Noctalia's config: the template file, and the file to write the result to. Noctalia fills that file in at first login and again whenever the palette changes, then tells a running Neovim to reload."
+   ],
+   [
+    "sudo dnf install -y neovim ripgrep fd-find nodejs tree-sitter-cli gcc",
+    "Installs Neovim and what LazyVim needs."
+   ],
+   [
+    "nvim --headless \"+Lazy! sync\" +qa",
+    "Has LazyVim download its plugins now, so the first start is not spent waiting."
+   ]
+  ],
+  "files": [
+   [
+    "nvim.lua",
+    "ff-nvim-spec",
+    "One plugin spec: it tells the plugin manager to treat this feature's folder as a local plugin and load the settings in `lua/npndz/plugins/`. Not yet run."
+   ],
+   [
+    "bootstrap.lua",
+    "ff-nvim-bootstrap",
+    "Fetches lazy.nvim, the plugin manager, the first time Neovim starts. Neovim's config file runs this first. It is LazyVim's own standard start-up snippet; not yet run here."
+   ],
+   [
+    "lua/",
+    "ff-nvim-0",
+    "A folder: our preset. 500 lines in all, most of it the mapping of palette colours onto Neovim; the short files are written out. Loaded through `nvim.lua`."
+   ],
+   [
+    "nvim_palette_template.lua",
+    null,
+    "Our template: the palette as a Lua table. 46 lines, not written out here."
+   ]
+  ]
+ },
+ "lazygit": {
+  "dir": "lazygit",
+  "script": [
+   [
+    "lazygit_add_config lazygit.yml",
+    "lazygit has no import, so this adds a line to `~/.local/state/npndz_dotfiles/bash/config.sh` that tells lazygit to read `~/.local/share/npndz_dotfiles/features/lazygit/lazygit.yml` and then the user's own file."
+   ],
+   [
+    "sudo dnf install -y lazygit git-delta",
+    "Installs lazygit and delta."
+   ]
+  ],
+  "files": [
+   [
+    "lazygit.yml",
+    "ff-lazygit-0",
+    ""
+   ]
+  ]
+ },
+ "firefox": {
+  "dir": "firefox",
+  "script": [
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/firefox/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "firefox_add_policy policy.json",
+    "Merges these entries into `/etc/firefox/policies/policies.json`, with sudo. Firefox has one policy file and no import."
+   ],
+   [
+    "noctalia_add_template community pywalfox",
+    "Adds `pywalfox` to the community template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "noctalia firefox-theme install",
+    "Installs the helper through which Noctalia sends colours to the extension."
+   ],
+   [
+    "at_first_login \"noctalia firefox-theme update\"",
+    "Queues the first colour push for when the desktop is up. A new Firefox has no colours until they are sent once."
+   ]
+  ],
+  "files": [
+   [
+    "policy.json",
+    "ff-firefox-0",
+    ""
+   ],
+   [
+    "niri.kdl",
+    "ff-firefox-1",
+    ""
+   ]
+  ]
+ },
+ "chromium": {
+  "dir": "chromium",
+  "script": [
+   [
+    "niri_add_config niri.kdl",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/chromium/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
+   ],
+   [
+    "sudo mkdir -p /etc/chromium/policies/recommended",
+    "Makes Chromium's folder for recommended policies, which the user can still override in its settings."
+   ],
+   [
+    "sudo ln -sf ~/.local/share/npndz_dotfiles/features/chromium/search.json /etc/chromium/policies/recommended/npndz_search.json",
+    "Links this feature's `search.json` into it. Chromium reads every file in that folder."
+   ],
+   [
+    "noctalia_add_template community chromium-based",
+    "Adds `chromium-based` to the community template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ],
+   [
+    "sudo dnf install -y chromium",
+    "Installs Chromium."
+   ],
+   [
+    "mkdir -p ~/.local/bin",
+    "Makes the folder for the user's own commands. A fresh Fedora does not have it, though it is already on the PATH."
+   ],
+   [
+    "ln -sf /usr/bin/chromium-browser ~/.local/bin/chromium",
+    "Adds a `chromium` command. Noctalia's template looks for that name; Fedora only has `chromium-browser`."
+   ],
+   [
+    "grep -qx \"once    chromium  default_browser\" ~/.local/state/npndz_dotfiles/record || { xdg-settings set default-web-browser chromium-browser.desktop; echo \"once    chromium  default_browser\" >> ~/.local/state/npndz_dotfiles/record; }",
+    "Makes Chromium the default browser, the first time only, so a later choice of the user's stays."
+   ],
+   [
+    "tell_user \"Chromium: approve Noctalia's one-time password prompt, which lets it write the colour policy.\"",
+    "Adds that line to the list of steps shown to the user at the end."
+   ]
+  ],
+  "files": [
+   [
+    "search.json",
+    "ff-chromium-0",
+    ""
+   ],
+   [
+    "niri.kdl",
+    "ff-chromium-1",
+    ""
+   ]
+  ]
+ }
+};
+
+// The manifest: the base features in the order they run, then the extras with what the checklist shows.
+const BASE = ["repos", "fonts", "niri", "noctalia", "palette", "greeter", "p-displays", "screenshots", "p-defaultapps", "p-recorder", "p-cheatsheet", "p-colorpicker", "gtk", "qt", "kitty", "bash", "fastfetch", "btop", "nvm", "nvim", "lazygit", "firefox", "gpu", "updates", "keyring"];
+const EXTRAS = [["chromium", "Chromium", "Installs it and makes it the default browser"], ["bitwarden", "Bitwarden", "Password manager in the launcher and the browser"], ["protonvpn", "Proton VPN", "Proton's command-line client and a VPN panel"], ["tailscale", "Tailscale", "Tailscale and a panel for peers and exit nodes"], ["claude", "Claude Code", "Anthropic's coding agent, themed, with a Neovim split"]];
+
+// Features whose folder has been reviewed and agreed. Everything else is a draft.
+const LOCKED = new Set(F.map(f => f.id));   // all of them, at the greenlight on 2026-11-28
+const statusOf = id => LOCKED.has(id) ? `<span class="st locked">locked</span>` : `<span class="st draft">draft</span>`;
+
+const WHEN = { install: "At install", desktop: "Once, with the desktop running", user: "Left for the user" };
+
+const byId = Object.fromEntries(F.map(f => [f.id, f]));
+const usedBy = {};
+F.forEach(f => f.needs.forEach(([id, why]) => (usedBy[id] = usedBy[id] || []).push([f.id, why])));
+
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const rich = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const tagOf = f => f.extra ? ` <span class="x">extra</span>` : f.hw ? ` <span class="x hw">${esc(f.hw)}</span>` : "";
+
+// ---------------------------------------------------------------- programs
+// A program folded away as reviewed stays folded after a reload.
+const acc = (key, summary, body) =>
+  `<details class="piece" data-k="${esc(key)}"${closed.has(key) ? "" : " open"}><summary>${summary}</summary>${body}</details>`;
+let closed = new Set();
+try { closed = new Set(JSON.parse(localStorage.getItem("map-closed-3") || "[]")); } catch (e) {}
+document.addEventListener("toggle", e => {
+  const d = e.target;
+  if (!d.dataset || !d.dataset.k) return;
+  d.open ? closed.delete(d.dataset.k) : closed.add(d.dataset.k);
+  try { localStorage.setItem("map-closed-3", JSON.stringify([...closed])); } catch (err) {}
+}, true);
+
+// ---- what the feature scripts add up to, per program
+const SHARE = "~/.local/share/npndz_dotfiles/features";   // the repo's feature folders
+const ENTRY = "~/.local/state/npndz_dotfiles";            // each program's folder here holds the config file the installer writes
+const order = BASE.concat(EXTRAS.map(e => e[0])).map(id => byId[id]);      // the manifest's order: base, then extras
+const src = (f, file) => SHARE + "/" + FOLDER[f.id].dir + "/" + file;
+// Every script line belongs to exactly one target: a program, or one of the groups below.
+const GROUPS2 = {
+  packages: ["Packages, repositories and services", "Script lines that install or fetch something, or turn a service on."],
+  later:    ["Once the desktop is running", "Commands that only work with Noctalia up. Each is queued to run once at the first login."],
+  user:     ["Left for the user", "Steps the installer cannot do. They are shown as a list when the install ends."]
+};
+const RULES = [
+  ["later", /^at_first_login /], ["user", /^tell_user /],
+  ["greeter", /(noctalia-greeter|\/etc\/greetd|sync_palette|gdm\.service|greetd\.service)/],
+  ["niri", /^(niri_add_config|niri_add_import|touch \S*npndz_dotfiles\/niri\/)/], ["noctalia", /(^noctalia_add_|^touch ~\/\.local\/state\/noctalia|\.config\/noctalia\/palettes)/], ["kitty", /^kitty_add_(config|import)/],
+  ["bash", /^bash_add_(config|import)/], ["nvim", /^(nvim_add_config|nvim_add_import|nvim --headless|touch \S*npndz_dotfiles\/nvim\/)/], ["lazygit", /^lazygit_add_config/],
+  ["firefox", /(firefox_add_policy|^noctalia firefox-theme)/], ["chromium", /(\/etc\/chromium\/policies|default-web-browser chromium|\/usr\/bin\/chromium-browser)/],
+  ["qt6ct", /^set_value qt6ct/], ["claude", /(^set_value claude|claude\.ai\/install)/],
+  ["fastfetch", /fastfetch --gen-config/],
+  ["packages", /./]
+];
+const targetOf = line => RULES.find(r => r[1].test(line))[0];
+const TARGET_NAME = t => P[t] ? P[t].name : GROUPS2[t][0];
+const targetsOf = id => { const c = {}; FOLDER[id].script.forEach(l => { const t = targetOf(l[0]); c[t] = (c[t] || 0) + 1; }); return Object.entries(c); };
+const locBox = (title, list, none) => `<div class="loc"><b>${title}</b>` +
+  (list.length ? list.map(([p, n]) => `<div><code>${esc(p)}</code>${n ? " " + rich(n) : ""}</div>`).join("") : `<div class="empty">${none}</div>`) + `</div>`;
+
+document.getElementById("jump").innerHTML = Object.entries(P).map(([id, p]) => `<a class="chip" href="#prog-${id}">${esc(p.name)}</a>`).join("");
+document.getElementById("progs").innerHTML = Object.entries(P).map(([id, p]) => {
+  return `<div class="prog" id="prog-${id}"><details data-k="${id}"${closed.has(id) ? "" : " open"}><summary>${esc(p.name)}</summary>
+    <div class="locs">${locBox("System-wide, outside the home folder", p.admin, "None.")}
+      ${locBox("The user's", p.user, "None.")}${locBox("Written by the program", p.state, "Nothing.")}</div>
+    <h3>Default: what it has out of the box</h3><p>${rich(p.fresh)}</p>
+    <h3>Minimal: the least it needs to run</h3><p>${rich(p.min)}</p>
+    <h3>How its files combine</h3><p>${rich(p.layer)}</p>` +
+    (p.open ? `<h3>Not yet checked</h3><p class="open">${rich(p.open)}</p>` : "") +
+    `</details></div>`;
+}).join("");
+
+// ------------------------------------------------------------------- board
+const board = document.getElementById("board");
+const wires = document.getElementById("wires");
+const detail = document.getElementById("detail");
+let selected = null;
+
+GROUPS.forEach(([g, title]) => {
+  const col = document.createElement("div");
+  col.className = "col";
+  col.innerHTML = `<h3>${title}</h3>`;
+  F.filter(f => f.g === g).forEach(f => {
+    const b = document.createElement("button");
+    b.className = "card";
+    b.dataset.id = f.id;
+    const n = (usedBy[f.id] || []).length;
+    b.innerHTML = `<span class="name">${esc(f.name)}</span><span class="tag">${esc(f.tag)}</span>${statusOf(f.id)}${tagOf(f)}` +
+      (n ? `<span class="count" title="${n} features need this">${n}</span>` : "");
+    b.addEventListener("click", () => select(selected === f.id ? null : f.id));
+    col.appendChild(b);
+  });
+  board.appendChild(col);
+});
+
+const cardOf = id => board.querySelector(`.card[data-id="${id}"]`);
+
+function drawWires() {
+  wires.innerHTML = "";
+  if (!selected || document.getElementById("view-map").hidden) return;
+  const base = board.getBoundingClientRect();
+  const box = id => {
+    const r = cardOf(id).getBoundingClientRect();
+    return { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2 };
+  };
+  const s = box(selected);
+  const line = (id, color) => {
+    const t = box(id);
+    let d;
+    if (Math.abs(t.l - s.l) < 8) {
+      d = `M${s.r},${s.y} C${s.r + 26},${s.y} ${t.r + 26},${t.y} ${t.r},${t.y}`;
+    } else if (t.l > s.l) {
+      const m = (t.l - s.r) / 2;
+      d = `M${s.r},${s.y} C${s.r + m},${s.y} ${t.l - m},${t.y} ${t.l},${t.y}`;
+    } else {
+      const m = (s.l - t.r) / 2;
+      d = `M${s.l},${s.y} C${s.l - m},${s.y} ${t.r + m},${t.y} ${t.r},${t.y}`;
+    }
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", d); p.setAttribute("fill", "none");
+    p.setAttribute("stroke", `var(${color})`); p.setAttribute("stroke-width", "2");
+    wires.appendChild(p);
+  };
+  byId[selected].needs.forEach(([id]) => line(id, "--needs"));
+  (usedBy[selected] || []).forEach(([id]) => line(id, "--usedby"));
+}
+
+function refList(pairs, cls) {
+  if (!pairs.length) return `<p class="empty">Nothing.</p>`;
+  return "<ul>" + pairs.map(([id, why]) =>
+    `<li><button class="ref ${cls}" data-go="${id}">${esc(byId[id].name)}</button>: ${rich(why)}</li>`).join("") + "</ul>";
+}
+
+function renderDetail() {
+  if (!selected) {
+    const extras = F.filter(f => f.extra).length;
+    detail.innerHTML = `<h2>Nothing selected</h2>
+      <p>${F.length} features, ${extras} of them extras. Select one to see what it needs, what needs it, and which programs it touches. The files and script lines themselves are in the Storyboard.</p>`;
+    return;
+  }
+  const f = byId[selected];
+  const kind = f.extra ? "Extra" : f.hw ? esc(f.hw) : "Base";
+  let h = `<div class="kind">${kind} · ${esc(GROUPS.find(g => g[0] === f.g)[1])} · ${statusOf(f.id)}</div><h2>${esc(f.name)}</h2><p>${rich(f.what)}</p>`;
+  const fo = FOLDER[f.id];
+  h += `<h3>Its folder</h3><p><code>${esc(fo.dir)}/</code>: ` + ["install.sh"].concat(fo.files.map(x => x[0])).map(n => `<code>${esc(n)}</code>`).join(" ") + `</p>`;
+  const where = targetsOf(f.id);
+  h += `<h3>What it touches</h3>` + (where.length ? "<ul>" + where.map(([t, n]) =>
+    `<li>${P[t] ? `<button class="ref" data-prog="${t}">${esc(TARGET_NAME(t))}</button>` : esc(TARGET_NAME(t))}: ${n} script ${n === 1 ? "line" : "lines"}</li>`).join("") + "</ul>" : `<p class="empty">Nothing.</p>`);
+  h += `<h3>Needs</h3>${refList(f.needs, "")}`;
+  h += `<h3>Needed by</h3>${refList(usedBy[f.id] || [], "usedby")}`;
+  if (f.note) h += `<h3>To keep in mind</h3><ul>${f.note.map(x => `<li>${rich(x)}</li>`).join("")}</ul>`;
+  detail.innerHTML = h;
+  paint(detail);
+}
+
+function select(id) {
+  selected = id && byId[id] ? id : null;
+  board.classList.toggle("has-sel", !!selected);
+  board.querySelectorAll(".card").forEach(c => c.classList.remove("is-sel", "is-needs", "is-usedby"));
+  if (selected) {
+    cardOf(selected).classList.add("is-sel");
+    byId[selected].needs.forEach(([n]) => cardOf(n).classList.add("is-needs"));
+    (usedBy[selected] || []).forEach(([n]) => cardOf(n).classList.add("is-usedby"));
+  }
+  renderDetail();
+  drawWires();
+}
+
+const HELP = [
+  ["niri_add_import, noctalia_add_import, kitty_add_import, bash_add_import, nvim_add_import", "Adds the one import of the program's file under `" + ENTRY + "/` to the user's own config for that program, creating that config if it is not there, and notes it in `" + ENTRY + "/record`. It adds nothing else to the user's file. If the record says the import was added before and it is gone, the user removed it and it stays out. Called once, by the feature that installs the program."],
+  ["niri_add_config", "Adds an include of one of the feature's files to niri's config file, `" + ENTRY + "/niri/config.kdl`."],
+  ["noctalia_add_config", "Adds one of the feature's files to the import list in Noctalia's config file, `" + ENTRY + "/noctalia/config.toml`."],
+  ["noctalia_add_plugin", "Adds a plugin to the list of enabled plugins in Noctalia's config file."],
+  ["noctalia_add_template", "Adds a built-in or community theme template to its list in Noctalia's config file."],
+  ["noctalia_add_custom_template", "Declares a template of ours in Noctalia's config file: the feature's template file, where Noctalia writes the result, and optionally a command to run afterwards. Noctalia then fills it in on every palette change."],
+  ["kitty_add_config", "Adds an include of one of the feature's files to kitty's config file, `" + ENTRY + "/kitty/config.conf`."],
+  ["bash_add_config", "Adds a line that sources one of the feature's files to bash's config file, `" + ENTRY + "/bash/config.sh`."],
+  ["nvim_add_config", "Adds one of the feature's files to the plugin specs loaded by Neovim's config file, `" + ENTRY + "/nvim/config.lua`. The file returns plugin specs, in LazyVim's own format."],
+  ["lazygit_add_config", "Makes lazygit read one of the feature's files before the user's own."],
+  ["firefox_add_policy", "Merges a file's entries into Firefox's one system policy file."],
+  ["set_value", "Sets one value in the config file of a program that cannot import, and notes it in `" + ENTRY + "/record`. If the value is no longer what the record says, the user changed it and it is left alone."],
+  ["at_first_login", "Adds a command to the list in `" + ENTRY + "/first_login`, for commands that need the desktop running. The first time it is called, it also adds the one entry to Noctalia's config that runs the list when Noctalia starts. The list and the entry remove themselves once they have run."],
+  ["tell_user", "Adds a line to the list of steps shown to the user when the install ends."],
+];
+const usesOf = name => Object.values(FOLDER).filter(fo => fo.script.some(l => new RegExp("(^|[ (\"]|\\$\\()" + name + "\\b").test(l[0]))).length;
+document.getElementById("helpers").innerHTML = HELP.map(([n, d]) => `<tr><td><code>${n}</code></td><td>${rich(d)}</td><td>${usesOf(n)}</td></tr>`).join("");
+
+document.getElementById("manifest").textContent = "BASE=(\n" + BASE.map(id => "    " + FOLDER[id].dir).join("\n") + "\n)\n\nEXTRAS=(\n" +
+  EXTRAS.map(([id, label, note]) => `    "${FOLDER[id].dir}|${label}|${note}"`).join("\n") + "\n)";
+
+document.getElementById("counts").textContent = LOCKED.size + " of " + F.length + " features locked.";
+
+document.getElementById("dropped").innerHTML = DROPPED.map(([what, when, why]) =>
+  `<li><strong>${rich(what)}</strong>, ${when}. ${rich(why)}</li>`).join("");
+
+// -------------------------------------------------------------------- tabs
+const TABS = ["story", "progs", "map"];
+function showTab(name) {
+  TABS.forEach(t => {
+    document.getElementById("view-" + t).hidden = t !== name;
+    document.getElementById("tab-" + t).setAttribute("aria-selected", String(t === name));
+  });
+  if (name === "map") drawWires();
+}
+TABS.forEach(t => document.getElementById("tab-" + t).addEventListener("click", () => showTab(t)));
+
+document.addEventListener("click", e => {
+  const go = e.target.closest("[data-go]"), prog = e.target.closest("[data-prog]");
+  if (go) {
+    showTab("map");
+    select(go.dataset.go);
+    cardOf(go.dataset.go).scrollIntoView({ block: "nearest", behavior: "smooth" });
+  } else if (prog) {
+    showTab("progs");
+    const el = document.getElementById("prog-" + prog.dataset.prog);
+    el.querySelector("details").open = true;
+    el.scrollIntoView({ behavior: "smooth" });
+  }
+});
+window.addEventListener("resize", drawWires);
+document.addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+
+// Colour every path by which of the three places it is in, and offer its alias.
+const PLACES = [
+  ["src", "@share", /((?:~|\$HOME|\$\{HOME\})\/\.local\/share\/npndz_dotfiles)((?:\/[^\s"'`,;)<]*)?)/],
+  ["gen", "@state", /((?:~|\$HOME|\$\{HOME\})\/\.local\/state\/npndz_dotfiles)((?:\/[^\s"'`,;)<]*)?)/],
+  ["usr", "", /((?:~|\$HOME|\$\{HOME\})\/\.config)((?:\/[^\s"'`,;)<]*)?)/]
+];
+const ANY = new RegExp(PLACES.map(p => p[2].source).join("|"), "g");
+function paint(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => n.parentElement.closest(".p, script, style, .place") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const text = node.nodeValue; ANY.lastIndex = 0;
+    if (!ANY.test(text)) return;
+    const frag = document.createDocumentFragment(); let last = 0; ANY.lastIndex = 0; let m;
+    while ((m = ANY.exec(text))) {
+      const i = [0, 1, 2].find(k => m[1 + k * 2] !== undefined), [cls, alias] = PLACES[i];
+      frag.append(text.slice(last, m.index));
+      const span = document.createElement("span"); span.className = "p " + cls; span.title = alias;
+      const full = document.createElement("span"); full.className = "full"; full.textContent = m[1 + i * 2];
+      const al = document.createElement("span"); al.className = "alias"; al.textContent = alias;
+      span.append(full, al, m[2 + i * 2] || ""); frag.append(span); last = m.index + m[0].length;
+    }
+    frag.append(text.slice(last)); node.replaceWith(frag);
+  });
+}
+document.getElementById("full").addEventListener("change", e => {
+  document.body.classList.toggle("full", e.target.checked);
+  try { localStorage.setItem("map-full", e.target.checked ? "1" : ""); } catch (err) {}
+});
+try { if (localStorage.getItem("map-full")) { document.getElementById("full").checked = true; document.body.classList.add("full"); } } catch (e) {}
+
+// Home: back to the first tab, nothing selected, top of the page, and no #... left in the address.
+function goHome(e) {
+  if (e) e.preventDefault();
+  storyAt = 0;
+  history.replaceState(null, "", location.pathname + location.search);
+  showTab("story");
+  select(null);
+  window.scrollTo({ top: 0 });
+}
+document.getElementById("top").addEventListener("click", goHome);
+document.querySelector("h1 a.home").addEventListener("click", goHome);
+
+select(null);
+paint(document.querySelector(".wrap"));
+const h = location.hash.slice(1);
+if (h.startsWith("prog-")) { showTab("progs"); document.getElementById(h)?.scrollIntoView(); }
+else if (byId[h]) { showTab("map"); select(h); }
+
+// ============================================================== storyboard
+// A simulated install. It walks the manifest, runs each feature's script line
+// by line against an imaginary fresh machine, and records what each line leaves
+// behind: a command that ran, or a change to a file, shown as a diff.
+const STATE_ROOT = "~/.local/state/npndz_dotfiles";
+const USER_FILES = {
+  niri:     ["~/.config/niri/config.kdl",       l => `include "${l}"`],
+  noctalia: ["~/.config/noctalia/config.toml",  l => `[include]\nfiles = [ "${l}" ]`],
+  kitty:    ["~/.config/kitty/kitty.conf",      l => `include ${l.replace("~", "${HOME}")}`],
+  bash:     ["~/.bashrc",                       l => `. "${l.replace("~", "$HOME")}"`],
+  nvim:     ["~/.config/nvim/init.lua",         l => `dofile(vim.fn.expand("${l}"))`]
+};
+const PROG_FILE = { niri: "/niri/config.kdl", noctalia: "/noctalia/config.toml", kitty: "/kitty/config.conf", bash: "/bash/config.sh", nvim: "/nvim/config.lua" };
+const VALUE_FILE = { qt6ct: "~/.config/qt6ct/qt6ct.conf", claude: "~/.claude/settings.json" };
+
+// Neovim's config file, as the installer writes it: fetch the plugin manager, then hand it the specs.
+function NVIM_CONFIG(specs) {
+  return [`dofile(vim.fn.expand("${SHARE}/neovim/bootstrap.lua"))`, "", 'require("lazy").setup({', "  spec = {", '    { "LazyVim/LazyVim", import = "lazyvim.plugins" },']
+    .concat(specs, ["    -- The user's own, last, so it overrides the preset.", '    { import = "plugins" },', "  },",
+                    "  -- Kept out of the user's config folder.", '  lockfile = vim.fn.stdpath("state") .. "/lazy-lock.json",', "})"]).join("\n");
+}
+function NVIM_SPEC(f, file) {
+  return `dofile(vim.fn.expand("${SHARE}/${FOLDER[f.id].dir}/${file}")),`;
+}
+
+function simulate(picked, amd) {
+  const st = { niri: [], kitty: [], bash: [], nvim: [], noc: { files: [], plugins: [], builtin: [], community: [], own: [], hook: false },
+               first: [], next: [], record: [], files: {} };
+  const REPO = SHARE.replace("/features", "");
+  const list = xs => "[\n" + xs.map(x => `    "${x}",`).join("\n") + "\n]";
+  const text = {
+    niri:  () => st.niri.join("\n"),
+    kitty: () => st.kitty.join("\n"),
+    bash:  () => st.bash.join("\n"),
+    nvim:  () => !st.nvim.length ? "" : NVIM_CONFIG(st.nvim.map(x => "    " + x)),
+    noctalia: () => { const o = [], gap = () => { if (o.length) o.push(""); };
+      if (st.noc.files.length) o.push("[include]", "files = " + list(st.noc.files));
+      if (st.noc.plugins.length) { gap(); o.push("[plugins]", "enabled = " + list(st.noc.plugins)); }
+      if (st.noc.builtin.length || st.noc.community.length) { gap(); o.push("[theme.templates]");
+        if (st.noc.builtin.length) o.push("builtin_ids = " + list(st.noc.builtin));
+        if (st.noc.community.length) o.push("community_ids = " + list(st.noc.community)); }
+      if (st.noc.own.length) { gap(); o.push(...st.noc.own.join("\n\n").split("\n")); }
+      if (st.noc.hook) { gap(); o.push("[hooks]", "started = " + list([SHARE + "/noctalia/first_login"])); }
+      return o.join("\n"); },
+    first:  () => st.first.join("\n"),
+    next:   () => st.next.join("\n"),
+    record: () => st.record.join("\n")
+  };
+  const path = { niri: STATE_ROOT + PROG_FILE.niri, kitty: STATE_ROOT + PROG_FILE.kitty, bash: STATE_ROOT + PROG_FILE.bash, nvim: STATE_ROOT + PROG_FILE.nvim,
+                 noctalia: STATE_ROOT + PROG_FILE.noctalia, first: STATE_ROOT + "/first_login", next: STATE_ROOT + "/next_steps", record: STATE_ROOT + "/record" };
+  // a change to one of the files the installer builds, returned as a diff
+  const change = (key, fn) => { const before = text[key](); fn(); return { path: path[key], before, after: text[key]() }; };
+  // a change to some other file on the machine, tracked the same way
+  const other = (p, fn) => { const L = st.files[p] = st.files[p] || [], before = L.join("\n"); fn(L); return { path: p, before, after: L.join("\n") }; };
+  const src = (f, file) => SHARE + "/" + FOLDER[f.id].dir + "/" + file;
+  const steps = [];
+
+  // ---- before the features
+  steps.push({ title: "You run the one command", sub: "the install command, pasted into a terminal", rows: [
+    { cmd: "git clone <the repo> " + REPO, what: "The repo is fetched. If it is already there, it is updated instead. Then its `install.sh` takes over.",
+      diffs: [{ path: REPO + "/", note: "new folder: the repo, with `install.sh`, `manifest.sh`, `features/` and `utils/`" }] } ] });
+  steps.push({ title: "install.sh reads the manifest and asks which extras you want", sub: REPO + "/install.sh", rows: [
+    { cmd: "source manifest.sh", what: "It now knows the " + BASE.length + " base features, in order, and the " + EXTRAS.length + " extras. Nothing on the machine changes." , quiet: true },
+    { cmd: "choose_extras", what: "It shows the extras as a checklist. For this walk-through: " + (picked.length ? picked.map(id => byId[id].name).join(", ") : "none ticked") + ". It then shows what it is about to do and waits for a yes. Nothing has changed on the machine yet.", quiet: true },
+    { cmd: "save the choice", what: "It notes the ticked extras, so a later run starts with the same ones ticked.",
+      diffs: [picked.length ? { path: STATE_ROOT + "/extras", before: "", after: picked.map(id => FOLDER[id].dir).join("\n") } : { path: STATE_ROOT + "/extras", note: "new file, empty: no extras ticked" }] } ] });
+  steps.push({ title: "It starts each program's config file from empty", sub: "a helper in utils/, before any feature runs", rows: [
+    { cmd: "start_configs", what: "These are the files the features will add to. They are written again from nothing on every install, which is how a feature that was removed disappears. Each program's own feature connects your config to its file, in its own step.",
+      diffs: ["niri", "noctalia", "kitty", "bash", "nvim"].map(p => ({ path: path[p], note: "new file, empty" })) } ] });
+  // ---- one step per feature
+  const todo = BASE.concat(EXTRAS.map(e => e[0]).filter(id => picked.includes(id)));
+  todo.forEach(id => {
+    const f = byId[id], fo = FOLDER[id], rows = []; let stopped = false;
+    fo.script.forEach(([cmd, what]) => {
+      const a = cmd.split(" "), row = { cmd, what, diffs: [] };
+      const withChromium = picked.includes("chromium");
+      if (stopped) { row.skipped = "Not run."; rows.push(row); return; }
+      if (cmd.startsWith("grep -qx 0x1002")) {
+        if (amd) row.quiet = "This machine has an AMD GPU, so the script carries on.";
+        else { row.skipped = "This machine has no AMD GPU, so the script stops here."; stopped = true; }
+      }
+      else if (/^(niri|noctalia|kitty|bash|nvim)_add_import$/.test(a[0])) { const p = a[0].split("_")[0];
+        row.parts = [
+          { what: what, diffs: [Object.assign(other(USER_FILES[p][0], L => L.push(USER_FILES[p][1](path[p]))), p === "bash" ? { partial: true } : {})] },
+          { what: "Then it notes in the record that it has added this import. On a later install, a missing line then means you removed it, and it is not put back.",
+            diffs: [change("record", () => st.record.push("import  " + p + "  " + USER_FILES[p][0]))] } ];
+      }
+      else if (a[0] === "niri_add_config") row.diffs.push(change("niri", () => st.niri.push(`include "${src(f, a[1])}"`)));
+      else if (a[0] === "kitty_add_config") row.diffs.push(change("kitty", () => st.kitty.push("include " + src(f, a[1]).replace("~", "${HOME}"))));
+      else if (a[0] === "bash_add_config") row.diffs.push(change("bash", () => st.bash.push(`. "${src(f, a[1]).replace("~", "$HOME")}"`)));
+      else if (a[0] === "lazygit_add_config") row.diffs.push(change("bash", () => st.bash.push(`export LG_CONFIG_FILE="${src(f, a[1]).replace("~", "$HOME")},$HOME/.config/lazygit/config.yml"`)));
+      else if (a[0] === "nvim_add_config") row.diffs.push(change("nvim", () => st.nvim.push(NVIM_SPEC(f, a[1]))));
+      else if (a[0] === "noctalia_add_config") row.diffs.push(change("noctalia", () => st.noc.files.push(src(f, a[1]))));
+      else if (a[0] === "noctalia_add_plugin") row.diffs.push(change("noctalia", () => st.noc.plugins.push(a[1])));
+      else if (a[0] === "noctalia_add_template") row.diffs.push(change("noctalia", () => st.noc[a[1]].push(a[2])));
+      else if (a[0] === "noctalia_add_custom_template") {
+        const name = a[1].replace(/\..*$/, "").replace(/_template$/, "");
+        row.diffs.push(change("noctalia", () => st.noc.own.push(`[theme.templates.user.${name}]\ninput_path  = "${src(f, a[1])}"\noutput_path = "${a[2]}"` + (a.length > 3 ? `\npost_hook   = ${a.slice(3).join(" ")}` : ""))));
+      }
+      else if (a[0] === "at_first_login") {
+        const add = change("first", () => st.first.push(cmd.slice(15).replace(/^"|"$/g, "")));
+        if (st.noc.hook) row.diffs.push(add);
+        else row.parts = [
+          { what: what, diffs: [add] },
+          { what: "This is the first command to be queued, so it also tells Noctalia to run the list when it starts: one entry in Noctalia's config.",
+            diffs: [change("noctalia", () => { st.noc.hook = true; })] } ];
+      }
+      else if (a[0] === "tell_user") row.diffs.push(change("next", () => st.next.push("- " + cmd.slice(10).replace(/^"|"$/g, ""))));
+      else if (a[0] === "set_value") {
+        const val = a.slice(3).join(" ").replace("$HOME", "/home/<you>"), file = VALUE_FILE[a[1]];
+        row.parts = [
+          { what: what, diffs: [other(file, L => {
+              if (a[1] === "claude") { if (!L.length) L.push("{", "}"); L.splice(L.length - 1, 0, `  "${a[2]}": ${val}`); }
+              else { const sect = "[" + a[2].split("/")[0] + "]"; if (!L.includes(sect)) L.push(sect); L.push(a[2].split("/").pop() + "=" + val.replace(/^"|"$/g, "")); } })] },
+          { what: "Then it records what it set, so a later install can tell whether you have changed it since.",
+            diffs: [change("record", () => st.record.push("value   " + a[1] + "  " + a[2] + "  " + val))] } ];
+      }
+      else if (a[0] === "touch") row.diffs.push({ path: a[1], note: "new file, empty. `touch` leaves a file that is already there as it is" });
+      else if (cmd.startsWith("sudo install ")) { row.run = cmd.replace(" " + a[a.length - 2] + " ", " " + src(f, a[a.length - 2]) + " "); row.after = [{ path: a[a.length - 1], note: "new file, a copy of `" + src(f, a[a.length - 2]) + "`" }]; }
+      else if (cmd.startsWith("sudo sed -i") && cmd.includes("/etc/greetd/config.toml")) row.diffs.push({ path: "/etc/greetd/config.toml", partial: true,
+        before: "[default_session]\ncommand = <the greeter greetd came with>", after: '[default_session]\ncommand = "/usr/bin/noctalia-greeter-session -- --session Niri"' });
+      else if (cmd === "./sync_palette") { row.run = src(f, "sync_palette"); row.after = [{ path: "/var/lib/noctalia-greeter/sync.toml", note: "updated by the greeter's own helper: colours and font" }]; }
+      else if (/^(sudo )?ln -sf /.test(cmd)) { const to = a[a.length - 2], at = a[a.length - 1]; row.diffs.push({ path: at.endsWith("/") ? at + to.split("/").pop() : at, note: "new link, to `" + to + "`" }); }
+      else if (cmd.includes("git clone ")) { row.run = cmd; row.after = [{ path: a[a.length - 1] + "/", note: "new folder" }]; }
+      else if (cmd.startsWith("unzip ")) { row.run = cmd; row.after = [{ path: a[a.length - 1] + "/" + a[a.length - 3], note: "new file: the command from the zip" }]; }
+      else if (cmd.includes('echo "once ')) { row.parts = [
+          { what: what, run: "xdg-settings set default-web-browser chromium-browser.desktop", diffs: [] },
+          { what: "Then it notes in the record that this has been done, which is what the line checks before doing it.",
+            diffs: [change("record", () => st.record.push("once    chromium  default_browser"))] } ]; }
+      else if (cmd.includes("fastfetch --gen-config")) { row.run = "fastfetch --gen-config"; row.after = [{ path: "~/.config/fastfetch/config.jsonc", note: "new file, written by fastfetch itself: its default settings" }]; }
+      else if (cmd.startsWith("if command -v chromium-browser")) {
+        if (withChromium) row.diffs.push({ path: "/etc/chromium/policies/managed/npndz_bitwarden.json", note: "new link, to `" + src(f, "chromium_policy.json") + "`" });
+        else row.skipped = "Skipped: Chromium is not one of the ticked extras.";
+      }
+      else if (cmd.startsWith("else firefox_add_policy")) {
+        if (withChromium) row.skipped = "Skipped: the extension went to Chromium.";
+        else { row.run = "sudo <merge " + src(f, "firefox_policy.json") + " into /etc/firefox/policies/policies.json>"; row.after = [{ path: "/etc/firefox/policies/policies.json", note: "updated: one more entry" }]; }
+      }
+      else if (a[0] === "firefox_add_policy") { row.run = "sudo <merge " + src(f, a[1]) + " into /etc/firefox/policies/policies.json>"; row.after = [{ path: "/etc/firefox/policies/policies.json", note: "new file, with these entries" }]; }
+      // a line that uses one of the feature's files shows what that file contains
+      if (/^(\w+_add_(config|policy)|noctalia_add_custom_template|sudo install |(sudo )?ln -sf |\.\/sync_palette|if command|else )/.test(cmd)) {
+        const hit = fo.files.find(x => x[1] && a.some(t => t.replace(/;$/, "").split("/").pop() === x[0]) && document.getElementById(x[1]));
+        if (hit) row.file = { path: src(f, hit[0]), text: document.getElementById(hit[1]).textContent.replace(/^\n+|\s+$/g, "") };
+      }
+      // anything else is an ordinary command: it runs as written
+      if (!row.run && !row.diffs.length && !row.parts && !row.skipped && !row.quiet) row.run = cmd;
+      rows.push(row);
+    });
+    steps.push({ title: f.name, sub: SHARE + "/" + fo.dir + "/install.sh", feature: f, rows });
+  });
+
+  // ---- after the features
+  steps.push({ title: "It finishes and tells you what is left for you", sub: REPO + "/install.sh", rows: [
+    { cmd: "show_next_steps", what: st.next.length ? "It prints the steps only you can do, collected from the features as they ran, and says to reboot." : "No feature left a step for you. It says to reboot.",
+      diffs: st.next.length ? [{ path: path.next, before: text.next(), after: text.next(), whole: true }] : [], quiet: !st.next.length } ] });
+  steps.push({ title: "First login: the commands that were waiting run once", sub: "the last part of the install, which had to wait for the desktop", rows: [
+    { cmd: SHARE + "/noctalia/first_login", what: "The desktop comes up from the config files alone. Once Noctalia has started, it runs this script, as its config tells it to.",
+      file: { path: SHARE + "/noctalia/first_login", text: document.getElementById("ff-noctalia-first-login").textContent.trim() },
+      parts: [
+        { what: "First it runs each command in the list, in order.", diffs: [{ path: path.first, before: text.first(), after: text.first(), whole: true }] },
+        { what: "Then it removes the list.", diffs: [{ path: path.first, note: "deleted" }] },
+        { what: "And it removes its own entry from Noctalia's config, so nothing runs at later logins. The next install puts both back if a feature has something to run.",
+          diffs: [change("noctalia", () => { st.noc.hook = false; })] } ] },
+    { cmd: "(our display script, started by niri)", what: "niri starts `display_watch`, as the Displays feature's niri file tells it to. From now on it writes your display settings into the file the Displays step put in place, whenever you change them in the Displays panel.",
+      diffs: [{ path: STATE_ROOT + "/niri/displays.kdl", note: "rewritten by our `display_watch` script when display settings change" }] },
+    { cmd: "(Noctalia, by itself)", what: "As it renders the palette, Noctalia writes its own colour files and adds its own colour include to your niri and kitty config, below our import. It also fills in the two files from our templates, which were empty until now, and does so again on every palette change. niri reloads by itself when its file changes.",
+      diffs: [{ path: "~/.config/niri/config.kdl", before: USER_FILES.niri[1](path.niri), after: USER_FILES.niri[1](path.niri) + '\ninclude "noctalia.kdl"' },
+              { path: "~/.config/kitty/kitty.conf", before: USER_FILES.kitty[1](path.kitty), after: USER_FILES.kitty[1](path.kitty) + "\ninclude themes/noctalia.conf" },
+              { path: "~/.config/niri/noctalia.kdl", note: "new file, written by Noctalia: niri's border and focus ring colours" },
+              { path: "~/.config/kitty/themes/noctalia.conf", note: "new file, written by Noctalia: the terminal's colours" }] } ] });
+  steps.push({ title: "The result: what the install built", sub: "the files your own config imports, in full", result: true, rows:
+    ["niri", "noctalia", "kitty", "bash", "nvim"].map(p => ({ cmd: path[p], what: "Imported by `" + USER_FILES[p][0] + "`.", diffs: [{ path: path[p], before: text[p](), after: text[p](), whole: true }] })) });
+  return steps;
+}
+
+// ---- drawing
+function diffLines(before, after) {
+  const n = before.length, m = after.length, t = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    t[i][j] = before[i] === after[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (before[i] === after[j]) { out.push([" ", after[j]]); i++; j++; }
+    else if (t[i + 1][j] >= t[i][j + 1]) out.push(["-", before[i++]]);
+    else out.push(["+", after[j++]]);
+  }
+  while (i < n) out.push(["-", before[i++]]);
+  while (j < m) out.push(["+", after[j++]]);
+  return out;
+}
+function diffHtml(d) {
+  // not a change to a file's text: a link, a copy, or an empty file
+  if (d.note) return `<div class="diff"><div class="dpath"><code>${esc(d.path)}</code> <span class="who">${rich(d.note)}</span></div></div>`;
+  const before = d.before ? d.before.split("\n") : [], after = d.after ? d.after.split("\n") : [];
+  const lines = d.whole ? after.map(l => [" ", l]) : diffLines(before, after);
+  // keep two lines of context around each changed line
+  const keep = lines.map((x, i) => d.whole || x[0] !== " " || lines.slice(Math.max(0, i - 2), i + 3).some(y => y[0] !== " "));
+  let out = "", gap = false;
+  if (d.partial) out += `<span class="ctx">  ⋯</span>\n`;
+  lines.forEach((x, i) => {
+    if (!keep[i]) { if (!gap) out += `<span class="ctx">  ⋯</span>\n`; gap = true; return; }
+    gap = false; out += `<span class="${x[0] === "+" ? "add" : x[0] === "-" ? "del" : "ctx"}">${x[0]} ${esc(x[1])}</span>\n`;
+  });
+  const isNew = !d.whole && !d.partial && !d.before;
+  return `<div class="diff"><div class="dpath"><code>${esc(d.path)}</code>${isNew ? ` <span class="who">new file</span>` : ""}</div><pre>${out.replace(/\n$/, "")}</pre></div>`;
+}
+
+let storyPicked = [], storyAt = 0, storyAll = true, storyAmd = true;
+try { storyPicked = JSON.parse(localStorage.getItem("story-picked") || "[]").filter(id => byId[id] && byId[id].extra); } catch (e) {}
+
+function drawStory() {
+  const steps = simulate(storyPicked, storyAmd);
+  document.getElementById("story-amd").checked = storyAmd;
+  storyAt = Math.min(storyAt, steps.length - 1);
+  document.getElementById("story-extras").innerHTML = EXTRAS.map(([id, label]) =>
+    `<label><input type="checkbox" data-extra="${id}"${storyPicked.includes(id) ? " checked" : ""}> ${esc(label)}</label>`).join("");
+  document.getElementById("story-list").innerHTML = steps.map((s, i) =>
+    `<li><button class="${i === storyAt && !storyAll ? "on" : ""}" data-step="${i}">${i + 1}. ${esc(s.title)}${s.feature && s.feature.extra ? ` <span class="x">extra</span>` : ""}</button></li>`).join("");
+  const fileBox = f => `<details class="diff file"${f.text.split("\n").length <= 14 ? " open" : ""}><summary class="dpath">The file it uses: <code>${esc(f.path)}</code> · ${f.text.split("\n").length} lines</summary><pre>${esc(f.text)}</pre></details>`;
+  const part = x => `<div class="note">${rich(x.what)}</div>` + (x.run ? `<div class="diff"><div class="dpath">runs</div><pre><span class="ctx">$ ${esc(x.run)}</span></pre></div>` : "") + x.diffs.map(diffHtml).join("");
+  const card = (s, i) => `<details class="step" id="step-${i}" data-k="story:${esc(s.title)}"${closed.has("story:" + s.title) ? "" : " open"}>
+    <summary><span class="kind">Step ${i + 1} of ${steps.length}</span> <span class="stitle">${esc(s.title)}</span>${s.feature ? tagOf(s.feature) : ""}</summary>
+    <p class="sub"><code>${esc(s.sub)}</code></p>` + s.rows.map(r =>
+      `<div class="row"><code class="cmd">${esc(r.cmd)}</code>` + (r.parts && r.file ? `<div class="note">${rich(r.what)}</div>` + fileBox(r.file) + r.parts.map(part).join("") : r.parts ? r.parts.map(part).join("") : `<div class="note">${rich(r.what)}</div>`) +
+      (r.skipped ? `<div class="note skip">${esc(r.skipped)}</div>` : "") +
+      (typeof r.quiet === "string" && r.quiet ? `<div class="note">${esc(r.quiet)}</div>` : "") +
+      (r.file && !r.skipped && !r.parts ? fileBox(r.file) + (r.run || (r.diffs || []).length ? `<div class="note wrote">What the line does with it:</div>` : "") : "") +
+      (r.run ? `<div class="diff"><div class="dpath">runs</div><pre><span class="ctx">$ ${esc(r.run)}</span></pre></div>` : "") +
+      (r.diffs || []).map(diffHtml).join("") + ((r.after || []).length ? `<div class="note wrote">That command ${r.after.length > 1 ? "writes these" : "writes this"}:</div>` : "") + (r.after || []).map(diffHtml).join("") + `</div>`).join("") + `</details>`;
+  document.getElementById("story-steps").innerHTML = storyAll ? steps.map(card).join("") : card(steps[storyAt], storyAt);
+  document.getElementById("story-nav").hidden = storyAll;
+  document.getElementById("story-prev").disabled = storyAt === 0;
+  document.getElementById("story-next").disabled = storyAt === steps.length - 1;
+  document.getElementById("story-all").checked = storyAll;
+  paint(document.getElementById("view-story"));
+}
+document.getElementById("view-story").addEventListener("click", e => {
+  const st = e.target.closest("[data-step]");
+  if (st) { storyAt = +st.dataset.step; if (storyAll) { const el = document.getElementById("step-" + storyAt); el.open = true; el.scrollIntoView({ behavior: "smooth" }); } else drawStory(); }
+  else if (e.target.id === "story-prev") { storyAt--; drawStory(); }
+  else if (e.target.id === "story-next") { storyAt++; drawStory(); }
+  else if (e.target.id === "story-open" || e.target.id === "story-close") document.querySelectorAll("#story-steps details.step").forEach(d => { d.open = e.target.id === "story-open"; });
+});
+document.getElementById("view-story").addEventListener("change", e => {
+  if (e.target.dataset.extra) {
+    const id = e.target.dataset.extra;
+    storyPicked = e.target.checked ? storyPicked.concat(id) : storyPicked.filter(x => x !== id);
+    try { localStorage.setItem("story-picked", JSON.stringify(storyPicked)); } catch (err) {}
+    drawStory();
+  } else if (e.target.id === "story-all") { storyAll = e.target.checked; drawStory(); }
+  else if (e.target.id === "story-amd") { storyAmd = e.target.checked; drawStory(); }
+});
+document.addEventListener("keydown", e => {
+  if (document.getElementById("view-story").hidden || storyAll || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") document.getElementById("story-next").click();
+  if (e.key === "ArrowLeft") document.getElementById("story-prev").click();
+});
+drawStory();
+</script>
+</body>
+</html>
