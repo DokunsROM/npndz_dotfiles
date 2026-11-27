@@ -1,0 +1,5 @@
+# Which palette to use. The palette file itself is registered by the script.
+
+[theme]
+custom_palette = "Ayu_Mirage"
+source = "custom"
