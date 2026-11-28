@@ -9,6 +9,10 @@ sudo dnf install -y neovim ripgrep fd-find nodejs tree-sitter-cli gcc
 # Fetch LazyVim's plugins now, so the first start is not spent waiting. Only
 # when Neovim loads our config: if the user's own init.lua was left alone,
 # their plugins are theirs to manage.
+#
+# -u names the file Neovim starts from. Its usual one, the user's init.lua,
+# loads our config file, which is not in place until the install ends; the one
+# being built is, so Neovim is started from that.
 if grep -qsF "npndz_dotfiles/nvim/config.lua" ~/.config/nvim/init.lua; then
-    nvim --headless "+Lazy! sync" +qa
+    nvim --headless -u "$(new_config "$NVIM_CONFIG")" "+Lazy! sync" +qa
 fi

@@ -9,5 +9,5 @@ lazygit_add_config() {
     ours=$(feature_file "${1:-lazygit.yml}" '$HOME') || return
     local users='$HOME/.config/lazygit/config.yml'
 
-    echo "export LG_CONFIG_FILE=\"$ours,$users\"" >> "$BASH_CONFIG"
+    echo "export LG_CONFIG_FILE=\"$ours,$users\"" >> "$(new_config "$BASH_CONFIG")"
 }

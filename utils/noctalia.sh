@@ -222,7 +222,7 @@ noctalia_edit() {
                 }
             }
         }
-    ' "$NOCTALIA_CONFIG") || return
+    ' "$(new_config "$NOCTALIA_CONFIG")") || return
 
-    printf '%s\n' "$rest" > "$NOCTALIA_CONFIG"
+    printf '%s\n' "$rest" > "$(new_config "$NOCTALIA_CONFIG")"
 }

@@ -6,7 +6,7 @@ bash_add_config() {
     local file
     file=$(feature_file "${1:-bash.sh}" '$HOME') || return
 
-    echo ". \"$file\"" >> "$BASH_CONFIG"
+    echo ". \"$file\"" >> "$(new_config "$BASH_CONFIG")"
 }
 
 # bash_add_import: adds the one import to the end of the user's ~/.bashrc.

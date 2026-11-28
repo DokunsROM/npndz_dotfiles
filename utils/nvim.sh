@@ -11,11 +11,11 @@ nvim_add_config() {
     local spec="    dofile(vim.fn.expand(\"$file\")),"
 
     # The first spec to arrive finds the file empty and writes it whole.
-    if [ ! -s "$NVIM_CONFIG" ]; then
+    if [ ! -s "$(new_config "$NVIM_CONFIG")" ]; then
         local bootstrap
         bootstrap="$(home_as '~' "$REPO")/features/neovim/bootstrap.lua"
 
-        cat > "$NVIM_CONFIG" <<LUA
+        cat > "$(new_config "$NVIM_CONFIG")" <<LUA
 dofile(vim.fn.expand("$bootstrap"))
 
 require("lazy").setup({
@@ -36,9 +36,9 @@ LUA
     rest=$(awk -v spec="$spec" '
         /-- The user.s own, last/ { print spec }
         { print }
-    ' "$NVIM_CONFIG") || return
+    ' "$(new_config "$NVIM_CONFIG")") || return
 
-    printf '%s\n' "$rest" > "$NVIM_CONFIG"
+    printf '%s\n' "$rest" > "$(new_config "$NVIM_CONFIG")"
 }
 
 # nvim_add_import

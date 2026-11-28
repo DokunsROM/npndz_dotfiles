@@ -12,7 +12,7 @@ state=$STATE
 mkdir -p ~/.local/share
 ln -s "$here" "$REPO"
 for helper_file in "$here"/utils/*.sh; do source "$helper_file"; done
-for config in "${CONFIGS[@]}"; do mkdir -p "${config%/*}"; : > "$config"; done
+start_configs
 touch "$RECORD"
 cd "$here/features/niri"
 
@@ -182,8 +182,20 @@ check "install.sh and paths.sh name the same repo folder"    is "$(grep -m1 '^RE
 #   grep -rl 'npndz_dotfiles' features docs/specs.md
 check "the paths spelled out in config files still match"    is "$REPO $STATE" "$HOME/.local/share/npndz_dotfiles $HOME/.local/state/npndz_dotfiles"
 
+echo "The config files during an install (utils/configs.sh)"
+echo 'include "old"' > "$NIRI_CONFIG"
+start_configs
+niri_add_config
+check "the one in use is untouched while the new one is built" is "$(cat "$NIRI_CONFIG")" 'include "old"'
+check "the helper wrote to the new one"                      grep -q 'features/niri/niri.kdl' "$(new_config "$NIRI_CONFIG")"
+finish_configs
+check "at the end the new one is in place"                   grep -q 'features/niri/niri.kdl' "$NIRI_CONFIG"
+check "and nothing of the old one is left"                   fails grep -q old "$NIRI_CONFIG"
+check "no .new file is left behind"                          is "$(ls "$STATE"/*/*.new.* 2>/dev/null)" ""
+start_configs
+
 echo "A helper called wrongly says so, and changes nothing"
-: > "$NOCTALIA_CONFIG"; rm -f "$FIRST_LOGIN" "$NEXT_STEPS"; : > "$RECORD"
+: > "$(new_config "$NOCTALIA_CONFIG")"; rm -f "$FIRST_LOGIN" "$NEXT_STEPS"; : > "$RECORD"
 check "a misspelt kind of template is refused"               fails noctalia_add_theme_template buildin qt
 check "a template with no name is refused"                   fails noctalia_add_theme_template builtin
 check "a plugin with no name is refused"                     fails noctalia_add_plugin
@@ -192,10 +204,10 @@ check "an empty first-login command is refused"              fails at_first_logi
 check "an empty step for the user is refused"                fails tell_user
 check "a value for a program we do not know is refused"      fails set_value kitty font_size 12
 check "a config file the feature does not have is refused"   fails niri_add_config no_such_file.kdl
-check "nothing was written by any of them"                   is "$(cat "$NOCTALIA_CONFIG" "$RECORD" "$FIRST_LOGIN" "$NEXT_STEPS" 2>/dev/null)" ""
+check "nothing was written by any of them"                   is "$(cat "$(new_config "$NOCTALIA_CONFIG")" "$RECORD" "$FIRST_LOGIN" "$NEXT_STEPS" 2>/dev/null)" ""
 
 echo "Noctalia's config file (specs: A feature is a folder)"
-: > "$NOCTALIA_CONFIG"
+: > "$(new_config "$NOCTALIA_CONFIG")"
 at_first_login "noctalia msg templates-apply"
 noctalia_add_custom_theme_template niri_background_template.kdl ~/.local/state/npndz_dotfiles/niri/background.kdl
 noctalia_add_theme_template community fzf
@@ -204,11 +216,11 @@ noctalia_add_theme_template builtin niri
 noctalia_add_config niri.kdl
 noctalia_add_plugin oldirtty/color_picker
 at_first_login "noctalia msg greeter-sync"
-check "tables are kept in one order whatever order they arrive in" is "$(grep '^\[' "$NOCTALIA_CONFIG" | tr '\n' ' ')" '[include] [plugins] [theme.templates] [theme.templates.user.niri_background] [hooks] '
-check "a list keeps the order its values were added in"      is "$(grep -A3 '^enabled' "$NOCTALIA_CONFIG" | tr -d ' \n')" 'enabled=["kenn/keybind-cheatsheet","oldirtty/color_picker",]'
-check "the hook entry is added once"                         is "$(grep -c first_login "$NOCTALIA_CONFIG")" 1
+check "tables are kept in one order whatever order they arrive in" is "$(grep '^\[' "$(new_config "$NOCTALIA_CONFIG")" | tr '\n' ' ')" '[include] [plugins] [theme.templates] [theme.templates.user.niri_background] [hooks] '
+check "a list keeps the order its values were added in"      is "$(grep -A3 '^enabled' "$(new_config "$NOCTALIA_CONFIG")" | tr -d ' \n')" 'enabled=["kenn/keybind-cheatsheet","oldirtty/color_picker",]'
+check "the hook entry is added once"                         is "$(grep -c first_login "$(new_config "$NOCTALIA_CONFIG")")" 1
 check "both commands are queued"                             is "$(wc -l < "$state/first_login")" 2
-check "our template's result path is written with ~"         grep -qx 'output_path = "~/.local/state/npndz_dotfiles/niri/background.kdl"' "$NOCTALIA_CONFIG"
-check "Noctalia accepts the file"                            noctalia config validate "$NOCTALIA_CONFIG"
+check "our template's result path is written with ~"         grep -qx 'output_path = "~/.local/state/npndz_dotfiles/niri/background.kdl"' "$(new_config "$NOCTALIA_CONFIG")"
+check "Noctalia accepts the file"                            noctalia config validate "$(new_config "$NOCTALIA_CONFIG")"
 
 summary

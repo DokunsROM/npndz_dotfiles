@@ -7,7 +7,7 @@ kitty_add_config() {
     local file
     file=$(feature_file "${1:-kitty.conf}" '${HOME}') || return
 
-    echo "include $file" >> "$KITTY_CONFIG"
+    echo "include $file" >> "$(new_config "$KITTY_CONFIG")"
 }
 
 # kitty_add_import

@@ -235,27 +235,15 @@ fi
 
 # ------------------------------------------------------------- config files
 
-# start_configs
-# Starts each program's config file from empty. They are written again from
-# nothing on every install, which is how a feature that was removed
-# disappears. The other files in a program's folder are left alone, and so are
-# the records.
-start_configs() {
-    local config
-
-    for config in "${CONFIGS[@]}"; do
-        mkdir -p "${config%/*}"
-        : > "$config"
-    done
-
-    # These two are collected again as the features run.
-    rm -f "$FIRST_LOGIN" "$NEXT_STEPS"
-
-    # The record is kept from install to install.
-    touch "$RECORD"
-}
-
+# Each program's config file is rebuilt from empty, beside the one in use, and
+# swapped in after the last feature: see utils/configs.sh.
 start_configs
+
+# These two are collected again as the features run.
+rm -f "$FIRST_LOGIN" "$NEXT_STEPS"
+
+# The record is kept from install to install.
+touch "$RECORD"
 
 # ----------------------------------------------------------------- features
 
@@ -299,6 +287,8 @@ run_feature() {
 for feature in "${BASE[@]}" "${PICKED[@]}"; do
     run_feature "$feature"
 done
+
+finish_configs
 
 # -------------------------------------------------------------------- finish
 

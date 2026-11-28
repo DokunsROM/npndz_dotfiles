@@ -2098,8 +2098,8 @@ const FOLDER = {
     "Asks whether the user's `init.lua` has our import. The line below runs only if it does: when the user's own `init.lua` was left alone, their plugins are theirs to manage."
    ],
    [
-    "    nvim --headless \"+Lazy! sync\" +qa",
-    "Has LazyVim download its plugins now, so the first start is not spent waiting."
+    "    nvim --headless -u \"$(new_config \"$NVIM_CONFIG\")\" \"+Lazy! sync\" +qa",
+    "Has LazyVim download its plugins now, so the first start is not spent waiting. Neovim is started from the config file being built (`-u`), because the one in use is not replaced until the install ends."
    ],
    [
     "fi",
@@ -2618,7 +2618,7 @@ function simulate(picked, amd) {
     { cmd: "save the choice", what: "It notes the ticked extras, so a later run starts with the same ones ticked.",
       diffs: [picked.length ? { path: STATE_ROOT + "/extras", before: "", after: picked.map(id => FOLDER[id].dir).join("\n") } : { path: STATE_ROOT + "/extras", note: "new file, empty: no extras ticked" }] } ] });
   steps.push({ title: "It starts each program's config file from empty", sub: "a helper in utils/, before any feature runs", rows: [
-    { cmd: "start_configs", what: "These are the files the features will add to. They are written again from nothing on every install, which is how a feature that was removed disappears. Each program's own feature connects your config to its file, in its own step.",
+    { cmd: "start_configs", what: "These are the files the features will add to. They are written again from nothing on every install, which is how a feature that was removed disappears. Each is built beside the one in use, as `config.new.kdl` and so on, and only takes its place at the end: a desktop that is running while you install keeps a whole config until the new one is whole. The steps below show each file under its final name. Each program's own feature connects your config to its file, in its own step.",
       diffs: ["niri", "noctalia", "kitty", "bash", "nvim"].map(p => ({ path: path[p], note: "new file, empty" })) } ] });
   // ---- one step per feature
   const todo = BASE.concat(EXTRAS.map(e => e[0]).filter(id => picked.includes(id)));
@@ -2709,6 +2709,7 @@ function simulate(picked, amd) {
 
   // ---- after the features
   steps.push({ title: "It finishes and tells you what is left for you", sub: REPO + "/install.sh", rows: [
+    { cmd: "finish_configs", what: "Every feature has run, so each new config file is complete. Each one now takes the place of the one in use. niri and Noctalia, if they are running, see one change: from the old whole config to the new whole one.", quiet: true },
     { cmd: "show_next_steps", what: st.next.length ? "It prints the steps only you can do, collected from the features as they ran, and says to reboot." : "No feature left a step for you. It says to reboot.",
       diffs: st.next.length ? [{ path: path.next, before: text.next(), after: text.next(), whole: true }] : [], quiet: !st.next.length } ] });
   steps.push({ title: "First login: the commands that were waiting run once", sub: "the last part of the install, which had to wait for the desktop", rows: [

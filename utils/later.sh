@@ -14,7 +14,7 @@ at_first_login() {
     echo "$1" >> "$FIRST_LOGIN"
 
     # The first command queued also adds the hook that runs the list.
-    if ! grep -q '^\[hooks\]$' "$NOCTALIA_CONFIG"; then
+    if ! grep -q '^\[hooks\]$' "$(new_config "$NOCTALIA_CONFIG")"; then
         noctalia_list_add hooks started "$(home_as '~' "$REPO")/features/noctalia/first_login"
     fi
 }

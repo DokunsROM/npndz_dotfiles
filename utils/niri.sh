@@ -7,7 +7,7 @@ niri_add_config() {
     local file
     file=$(feature_file "${1:-niri.kdl}") || return
 
-    echo "include \"$file\"" >> "$NIRI_CONFIG"
+    echo "include \"$file\"" >> "$(new_config "$NIRI_CONFIG")"
 }
 
 # niri_add_import

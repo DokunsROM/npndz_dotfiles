@@ -41,7 +41,8 @@ BASH_USER=~/.bashrc
 NVIM_CONFIG=$STATE/nvim/config.lua
 NVIM_USER=~/.config/nvim/init.lua
 
-# The files in _CONFIG above. Each is started from empty on every install.
+# The files in _CONFIG above. Every install rebuilds each of them from empty,
+# beside the one in use, and swaps it in at the end: see utils/configs.sh.
 CONFIGS=("$NIRI_CONFIG" "$NOCTALIA_CONFIG" "$KITTY_CONFIG" "$BASH_CONFIG" "$NVIM_CONFIG")
 
 # Programs that cannot import: single values are set in the program's own file.
