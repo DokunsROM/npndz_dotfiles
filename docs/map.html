@@ -1554,6 +1554,10 @@ const FOLDER = {
     "Installs the greeter, which brings greetd with it."
    ],
    [
+    "rpm -q noctalia-greeter >/dev/null || exit 0",
+    "Asks whether the greeter is installed, and stops this script if it is not. The lines below take GDM out, and without the greeter that would leave the machine with no login screen."
+   ],
+   [
     "greeter_add_config",
     "Adds this feature's `greeter.toml` to the login screen settings this install is building, in `~/.local/state/npndz_dotfiles/greeter/config.toml`. When the install finishes, that file is copied to where the login screen reads it. A copy, because the login screen runs as a system user that cannot see the home folder."
    ],
