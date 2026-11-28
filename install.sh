@@ -43,7 +43,6 @@ fi
 cd "$REPO" || exit 1
 source manifest.sh
 for helpers in utils/*.sh; do source "$helpers"; done
-mkdir -p "$STATE"
 
 # ------------------------------------------------------------------- extras
 
@@ -121,6 +120,7 @@ read -r -p "    Proceed? [Y/n] " go
 case "${go:-y}" in y|Y|yes|Yes) ;; *) echo "    Nothing was changed."; exit 0 ;; esac
 
 # Noted so a later run starts with the same extras ticked.
+mkdir -p "$STATE"
 : > "$STATE/extras"
 [ ${#PICKED[@]} -eq 0 ] || printf '%s\n' "${PICKED[@]}" > "$STATE/extras"
 
