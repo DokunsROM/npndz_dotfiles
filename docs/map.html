@@ -873,8 +873,9 @@ if command -v bat >/dev/null 2>&1; then
     export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 fi</script>
 
-<script type="text/plain" id="ff-fastfetch-0"># The system summary when an interactive terminal opens.
-if [[ $- == *i* ]] && [ -t 1 ] && command -v fastfetch >/dev/null 2>&1; then
+<script type="text/plain" id="ff-fastfetch-0"># The system summary when an interactive terminal opens. A terminal opened to
+# show something else can ask for it to be left out by setting NPNDZ_NO_GREETING.
+if [[ $- == *i* ]] && [ -t 1 ] && [ -z "${NPNDZ_NO_GREETING:-}" ] && command -v fastfetch >/dev/null 2>&1; then
     fastfetch
 fi</script>
 
@@ -994,6 +995,17 @@ if [ "$1" != "detached" ]; then
     exit 0
 fi
 
+# Say so on screen: the desktop is up, but parts of it are still on their way.
+# The notice stays until it is replaced at the end. Noctalia is also what shows
+# notifications, and it has only just started, so this tries for a few seconds
+# until it is listening.
+notice=
+for _ in $(seq 10); do
+    notice=$(timeout 5 notify-send --print-id --expire-time=0 --app-name=npndz_dotfiles \
+        "Finishing setup" "Downloading plugins and themes. This can take a minute or two.") && break
+    sleep 1
+done
+
 # On a new machine Noctalia spends its first seconds downloading the plugins
 # and the community templates, and the commands below need both. A command sent
 # to it during that time holds it up long enough for the template download to
@@ -1023,7 +1035,25 @@ done < "$FIRST_LOGIN"
 # Nothing is waiting any more: remove the list, and the [hooks] table that ran
 # this script, from its header to the "]" that closes its list.
 rm "$FIRST_LOGIN"
-sed -i '/^\[hooks\]$/,/^\]$/d' "$NOCTALIA_CONFIG"</script>
+sed -i '/^\[hooks\]$/,/^\]$/d' "$NOCTALIA_CONFIG"
+
+# The steps left for the user were printed when the install ended, in a
+# terminal that the reboot has since closed. Show them again now, in a terminal
+# that stays open as a shell, so the commands among them can be run there.
+# NPNDZ_NO_GREETING keeps that shell from printing its system summary under
+# the list.
+# Not when this same list was shown before: installing again queues this
+# script again, and steps already seen should not come back.
+ready="The desktop is ready."
+
+if [ -s "$NEXT_STEPS" ] && ! cmp -s "$NEXT_STEPS" "$NEXT_STEPS_SHOWN" && command -v kitty >/dev/null; then
+    setsid -f env NPNDZ_NO_GREETING=1 kitty --title "Left for you" sh -c 'printf "\nLeft for you:\n"; cat "$1"; echo; exec bash' sh "$NEXT_STEPS" >/dev/null 2>&1
+    cp "$NEXT_STEPS" "$NEXT_STEPS_SHOWN"
+    ready="The desktop is ready. The steps left for you are in the terminal that just opened."
+fi
+
+# Done: the notice from the start is replaced.
+notify-send ${notice:+--replace-id="$notice"} --app-name=npndz_dotfiles "Setup finished" "$ready"</script>
 
 <script type="text/plain" id="ff-greeter-sync">#!/bin/bash
 # Gives the login screen the palette's colours and the font before the first
@@ -2946,10 +2976,12 @@ function simulate(picked, amd) {
     { cmd: SHARE + "/noctalia/first_login", what: "The desktop comes up from the config files alone. The moment Noctalia starts, it runs this script, as its config tells it to. The script hands over to a copy of itself and returns at once.",
       file: { path: SHARE + "/noctalia/first_login", text: document.getElementById("ff-noctalia-first-login").textContent.trim() },
       parts: [
-        { what: "The copy first waits, without sending Noctalia anything, until Noctalia has fetched its plugins and community templates: about 20 seconds on a new machine. Then it runs each command in the list, in order.", diffs: [{ path: path.first, before: text.first(), after: text.first(), whole: true }] },
+        { what: "The copy shows a notice, \"Finishing setup\", so you know the desktop is not complete yet. Then it waits, without sending Noctalia any command, until Noctalia has fetched its plugins and community templates: about 20 seconds on a new machine, longer on a slow connection. Then it runs each command in the list, in order.", diffs: [{ path: path.first, before: text.first(), after: text.first(), whole: true }] },
         { what: "Then it removes the list.", diffs: [{ path: path.first, note: "deleted" }] },
         { what: "And it removes its own entry from Noctalia's config, so nothing runs at later logins. The next install puts both back if a feature has something to run.",
-          diffs: [change("noctalia", () => { st.noc.hook = false; })] } ] },
+          diffs: [change("noctalia", () => { st.noc.hook = false; })] },
+        { what: "Last, it opens a terminal that shows the steps left for you, the same list the install printed before the reboot, and replaces the notice with \"Setup finished\". It keeps a copy of the list it showed, so a later install only opens the terminal again if the list has changed.",
+          diffs: st.next.length ? [{ path: STATE_ROOT + "/next_steps_shown", note: "new file, a copy of the list just shown" }] : [] } ] },
     { cmd: "(our display script, started by niri)", what: "niri starts `display_watch`, as the Displays feature's niri file tells it to. From now on it writes your display settings into the file the Displays step put in place, whenever you change them in the Displays panel.",
       diffs: [{ path: STATE_ROOT + "/niri/displays.kdl", note: "rewritten by our `display_watch` script when display settings change" }] },
     { cmd: "(Noctalia, by itself)", what: "As it renders the palette, Noctalia writes its own colour files and adds its own colour include to your niri and kitty config, below our import. It also fills in the two files from our templates, which were empty until now, and does so again on every palette change. niri reloads by itself when its file changes.",

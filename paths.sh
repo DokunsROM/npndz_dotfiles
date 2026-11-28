@@ -17,8 +17,10 @@ RECORD=$STATE/record
 # Commands waiting for the first login.
 FIRST_LOGIN=$STATE/first_login
 
-# Steps left for the user, shown when the install ends.
+# Steps left for the user, shown when the install ends, and again in a
+# terminal at the first login. The second file is the list as last shown there.
 NEXT_STEPS=$STATE/next_steps
+NEXT_STEPS_SHOWN=$STATE/next_steps_shown
 
 # One pair per program that can import:
 #   _CONFIG  the file we write, which brings in the features' files

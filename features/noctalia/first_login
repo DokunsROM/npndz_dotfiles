@@ -12,6 +12,17 @@ if [ "$1" != "detached" ]; then
     exit 0
 fi
 
+# Say so on screen: the desktop is up, but parts of it are still on their way.
+# The notice stays until it is replaced at the end. Noctalia is also what shows
+# notifications, and it has only just started, so this tries for a few seconds
+# until it is listening.
+notice=
+for _ in $(seq 10); do
+    notice=$(timeout 5 notify-send --print-id --expire-time=0 --app-name=npndz_dotfiles \
+        "Finishing setup" "Downloading plugins and themes. This can take a minute or two.") && break
+    sleep 1
+done
+
 # On a new machine Noctalia spends its first seconds downloading the plugins
 # and the community templates, and the commands below need both. A command sent
 # to it during that time holds it up long enough for the template download to
@@ -42,3 +53,21 @@ done < "$FIRST_LOGIN"
 # this script, from its header to the "]" that closes its list.
 rm "$FIRST_LOGIN"
 sed -i '/^\[hooks\]$/,/^\]$/d' "$NOCTALIA_CONFIG"
+
+# The steps left for the user were printed when the install ended, in a
+# terminal that the reboot has since closed. Show them again now, in a terminal
+# that stays open as a shell, so the commands among them can be run there.
+# NPNDZ_NO_GREETING keeps that shell from printing its system summary under
+# the list.
+# Not when this same list was shown before: installing again queues this
+# script again, and steps already seen should not come back.
+ready="The desktop is ready."
+
+if [ -s "$NEXT_STEPS" ] && ! cmp -s "$NEXT_STEPS" "$NEXT_STEPS_SHOWN" && command -v kitty >/dev/null; then
+    setsid -f env NPNDZ_NO_GREETING=1 kitty --title "Left for you" sh -c 'printf "\nLeft for you:\n"; cat "$1"; echo; exec bash' sh "$NEXT_STEPS" >/dev/null 2>&1
+    cp "$NEXT_STEPS" "$NEXT_STEPS_SHOWN"
+    ready="The desktop is ready. The steps left for you are in the terminal that just opened."
+fi
+
+# Done: the notice from the start is replaced.
+notify-send ${notice:+--replace-id="$notice"} --app-name=npndz_dotfiles "Setup finished" "$ready"
