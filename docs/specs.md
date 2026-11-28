@@ -52,6 +52,7 @@ Three places, each with one owner:
 - **The feature that owns such a file puts it in place at install**, so it is always there and nothing has to load it as optional. All four start empty: our display script fills in the display settings file, and Noctalia fills in the three colour files at first login. None is overwritten once it exists. An empty file is enough: niri accepts an empty include and reloads by itself when the file changes (tested), delta falls back to its own colours while its file is empty (tested), and our Neovim colour scheme skips its recolouring while the palette is empty (written and tested). Rendering the templates at install was considered and dropped as unnecessary.
 - **An install rewrites each `config` file in full.** That is how a removed feature disappears. The other files in a program's folder are left alone, and so is the installer's own `record`.
 - **Each `config` file is built beside the one in use and swapped in at the end**. The installer may be run again from inside the desktop, where niri and Noctalia watch their file and reload on every change. So the features write to `config.new.kdl` and the like, and when the last feature has run each new file takes the place of the old one. The desktop sees one change, from a whole config to a whole config, and an install that is interrupted leaves the old one in place. Tested by watching the live files during a second install.
+- **The manifest is the one file in the repo meant to be changed by hand.** Any other file changed there is not supported, and the installer does not look for such changes: it is the same as altering the files of any installed program.
 - **One command does everything.** The single install command fetches the repo, installs, and writes each program's `config` file. Running it again updates.
 
 Checked: niri, Noctalia, kitty, git and Neovim's plugin loader can each import a file from another folder, with the user's lines still winning. niri accepts full paths, `~/` paths and nested includes.
@@ -160,7 +161,6 @@ What only the author wants lives in `personal/`, and nothing else knows that.
 - **Chromium gets one policy file of ours, `/etc/chromium/policies/managed/npndz.json`,** holding every feature's entries, added with `chromium_add_policy`, as Firefox's one policy file holds those added with `firefox_add_policy`. Tested: Chromium does not join two files that set the same policy. With a second file setting `ExtensionSettings`, the later file replaced the earlier and Bitwarden's extension was silently not installed.
 - **Browser policies are rebuilt like any config.** Each install builds a browser's entries from empty in a file under the state folder. When every feature has run, they are put into the system's file: what the last install put there is taken out, and what this one built is merged in. A feature taken out of the manifest loses its entries; entries that were never ours stay, and so does a value of ours that someone has since changed. A file left with nothing in it is removed.
 - **Known limit:** a run with a line taken out does not undo what that feature did outside the config files on an earlier run (a package, a service). The config files are rebuilt, so the feature's own files are no longer loaded.
-- **Not in the manifest:** `personal/neovim_web.sh`, which is run by hand.
 
 ### Principles
 
@@ -171,8 +171,7 @@ What only the author wants lives in `personal/`, and nothing else knows that.
 ## Open
 
 1. **Updating an installed machine** when an update needs more than rewritten config files, such as a package to add or remove.
-2. **A file in the repo changed by hand:** what the installer does when it finds one.
-3. **Testing on a clean machine.** `tests/` holds what can be checked on a working machine without sudo. Installing packages, the login screen, system policy files in place, and a first login after a real reboot need a clean machine.
+2. **Testing on a clean machine.** `tests/` holds what can be checked on a working machine without sudo. Installing packages, the login screen, system policy files in place, and a first login after a real reboot need a clean machine.
 
 ## Reference
 
