@@ -1,12 +1,20 @@
 # Neovim. Its config file is ~/.local/state/npndz_dotfiles/nvim/config.lua:
 # the code that starts the plugin manager, and the plugin specs it is given.
 
-# nvim_add_config <file>: adds one of the feature's files to the plugin specs.
-# The file returns plugin specs, in LazyVim's own format.
+# nvim_add_config [file]
+# Adds the feature's nvim.lua to the plugin specs. The file returns plugin
+# specs, in LazyVim's own format.
 nvim_add_config() {
     local config=~/.local/state/npndz_dotfiles/nvim/config.lua
-    local spec="    dofile(vim.fn.expand(\"~/.local/share/npndz_dotfiles/features/${PWD##*/}/$1\")),"
-    # The first spec to arrive writes the file around itself.
+
+    local file
+    file=$(feature_file "${1:-nvim.lua}") || return
+
+    # The line that loads the file, indented to sit inside the spec list.
+    local spec="    dofile(vim.fn.expand(\"$file\")),"
+
+    # The first spec to arrive finds the file empty and writes it whole.
+    # (-s: the file exists and is not empty.)
     if [ ! -s "$config" ]; then
         cat > "$config" <<'LUA'
 dofile(vim.fn.expand("~/.local/share/npndz_dotfiles/features/neovim/bootstrap.lua"))
@@ -22,21 +30,35 @@ require("lazy").setup({
 })
 LUA
     fi
-    # Ours go above the user's own.
+
+    # Put the spec in above the comment that starts the user's own part, so
+    # ours always come before theirs. awk prints every line as it is, and
+    # prints the spec first when it reaches that comment.
     local rest
-    rest=$(awk -v spec="$spec" '/-- The user.s own, last/ { print spec } { print }' "$config")
+    rest=$(awk -v spec="$spec" '
+        /-- The user.s own, last/ { print spec }
+        { print }
+    ' "$config")
+
     printf '%s\n' "$rest" > "$config"
 }
 
-# nvim_add_import: adds the one import to the user's own init.lua. If they
-# already have an init.lua of their own, it is left alone: two plugin-manager
-# setups in one config conflict.
+# nvim_add_import: adds the one import to the user's own init.lua.
+# The exception among the imports: if the user already has an init.lua of
+# their own, it is left alone, because two plugin-manager setups in one config
+# conflict. They are told so at the end of the install.
 nvim_add_import() {
     local line='dofile(vim.fn.expand("~/.local/state/npndz_dotfiles/nvim/config.lua"))'
-    if [ -e ~/.config/nvim/init.lua ] && ! grep -qxF -- "$line" ~/.config/nvim/init.lua && ! grep -q '^import  *nvim ' "$RECORD"; then
+    local init=~/.config/nvim/init.lua
+
+    # "Their own" means: the file is there, it does not have our line, and the
+    # record does not say we ever added it.
+    if [ -e "$init" ] && ! grep -qxF -- "$line" "$init" && ! grep -q '^import  *nvim ' "$RECORD"; then
         tell_user "Neovim: you already have your own ~/.config/nvim/init.lua, so it was left alone and the LazyVim preset is not loaded. To load it, add this line to that file: $line"
         return 0
     fi
+
     import_wanted nvim '~/.config/nvim/init.lua' "$line" || return 0
-    add_first_line ~/.config/nvim/init.lua "$line"
+
+    add_first_line "$init" "$line"
 }

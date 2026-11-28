@@ -1,8 +1,9 @@
 gui:
   sidePanelWidth: 0.2
+  showFileTree: false
 git:
   diffRenderers:
     - name: side-by-side
-      command: delta --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers
+      command: delta --config ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers --max-line-distance=0.8
     - type: rawGit
       name: default

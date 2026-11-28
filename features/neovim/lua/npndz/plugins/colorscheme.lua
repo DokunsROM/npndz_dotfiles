@@ -183,6 +183,13 @@ local function options(p)
       -- it is only used together with its own text colour, `on_hover`.
       hl.CursorLine = { bg = p.surface_container } -- hovered row
       hl.Visual = { fg = p.on_primary, bg = p.primary } -- the terminal selection
+      -- The row the cursor is on in a list (pickers, the explorer): the hover
+      -- background only. Setting a text colour too would paint over the colours
+      -- within the row, the matched characters among them.
+      hl.SnacksPickerListCursorLine = { bg = p.hover }
+      -- The characters that match what was typed: filled, like the current
+      -- search match. A text colour alone gets lost among the syntax colours.
+      hl.SnacksPickerMatch = { fg = p.on_primary, bg = p.primary }
       hl.Search = { fg = p.on_hover, bg = p.hover }
       hl.IncSearch = { fg = p.on_primary, bg = p.primary }
       hl.CurSearch = { fg = p.on_primary, bg = p.primary }
@@ -239,12 +246,15 @@ local function options(p)
       hl.ExplorerNormal = { fg = p.on_surface, bg = p.surface_container_low }
       hl.ExplorerBorder = { fg = p.primary, bg = p.surface_container_low }
       hl.ExplorerTitle = { fg = p.primary, bg = p.surface_container_low, bold = true }
+      hl.ExplorerCursorLine = { bg = p.hover }
 
       -- lazygit, opened inside Neovim, reads these (see lazygit.lua). Its
       -- panel titles share the border colour, so they use text colours.
       hl.LazygitActiveBorder = { fg = p.primary, bold = true }
       hl.LazygitInactiveBorder = { fg = p.on_surface_variant }
-      hl.LazygitSelectedLine = { bg = p.primary }
+      -- lazygit can only take a background for its selected line, so the
+      -- text keeps its own colours there.
+      hl.LazygitSelectedLine = { bg = p.hover }
     end,
   }
 end

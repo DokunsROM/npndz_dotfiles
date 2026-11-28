@@ -2,60 +2,28 @@
 # It holds the list of the features' files, and three more lists: the enabled
 # plugins, and the built-in and community theme templates. Noctalia replaces a
 # list instead of adding to it, so each list is kept whole in this one file.
+#
+# The file is made of tables, each starting with a [header] line, with an
+# empty line between them:
+#
+#   [include]
+#   files = [
+#       "~/.local/share/npndz_dotfiles/features/noctalia/noctalia.toml",
+#   ]
+#
+#   [plugins]
+#   enabled = [
+#       "kenn/keybind-cheatsheet",
+#   ]
 
 NOCTALIA_CONFIG=~/.local/state/npndz_dotfiles/noctalia/config.toml
 
-# noctalia_list_add <table> <list> <value>: adds a value to a list in the
-# config file, creating the list and its table when they are not there yet.
-# The tables are kept in one order: include, plugins, templates, our own
-# templates, hooks.
-noctalia_list_add() {
-    noctalia_edit "[$1]" "$2 = [" "    \"$3\","
-}
-
-# noctalia_edit <table header> <list opening, or empty> <line to add>
-# With a list opening, the line goes at the end of that list. With none, it
-# goes at the end of the table.
-noctalia_edit() {
-    local rest
-    rest=$(awk -v table="$1" -v list="$2" -v line="$3" '
-        function rank(header) {
-            if (header == "[include]") return 1
-            if (header == "[plugins]") return 2
-            if (header == "[theme.templates]") return 3
-            if (header ~ /^\[theme\.templates\.user\./) return 4
-            return 5
-        }
-        BEGIN { RS = ""; FS = "\n" }
-        { block[NR] = $0; head[NR] = $1; if ($1 == table) at = NR }
-        END {
-            n = NR
-            if (!at) { at = ++n; block[at] = table; head[at] = table }
-            if (list == "") {
-                block[at] = block[at] "\n" line
-            } else if (index(block[at] "\n", "\n" list "\n")) {
-                # Find where this list closes, and put the line before that.
-                count = split(block[at], rows, "\n"); out = ""; inside = 0
-                for (i = 1; i <= count; i++) {
-                    if (inside && rows[i] == "]") { out = out line "\n"; inside = 0 }
-                    if (rows[i] == list) inside = 1
-                    out = out rows[i] (i < count ? "\n" : "")
-                }
-                block[at] = out
-            } else {
-                block[at] = block[at] "\n" list "\n" line "\n]"
-            }
-            first = 1
-            for (r = 1; r <= 5; r++)
-                for (i = 1; i <= n; i++)
-                    if (rank(head[i]) == r) { printf "%s%s\n", (first ? "" : "\n"), block[i]; first = 0 }
-        }' "$NOCTALIA_CONFIG")
-    printf '%s\n' "$rest" > "$NOCTALIA_CONFIG"
-}
-
-# noctalia_add_config <file>: adds one of the feature's files to the import list.
+# noctalia_add_config [file]: adds the feature's noctalia.toml to the import list.
 noctalia_add_config() {
-    noctalia_list_add include files "~/.local/share/npndz_dotfiles/features/${PWD##*/}/$1"
+    local file
+    file=$(feature_file "${1:-noctalia.toml}") || return
+
+    noctalia_list_add include files "$file"
 }
 
 # noctalia_add_plugin <plugin>: adds a plugin to the list of enabled plugins.
@@ -63,38 +31,167 @@ noctalia_add_plugin() {
     noctalia_list_add plugins enabled "$1"
 }
 
-# noctalia_add_template builtin|community <template>: adds a theme template
-# to its list.
-noctalia_add_template() {
+# noctalia_add_theme_template builtin|community <template>
+# Turns on one of Noctalia's theme templates: a built-in one, or a community
+# one it downloads. The two kinds are two lists, builtin_ids and community_ids.
+noctalia_add_theme_template() {
     noctalia_list_add theme.templates "$1_ids" "$2"
 }
 
-# noctalia_add_custom_template <template file> <file to write> [command to run afterwards]
-# Declares a template of ours: one of the feature's files, where Noctalia
+# noctalia_add_custom_theme_template <template file> <file to write> [command to run afterwards]
+# Declares a theme template of ours: one of the feature's files, where Noctalia
 # writes the result, and optionally a command it runs after writing it.
-noctalia_add_custom_template() {
-    local name=${1%%.*}
-    name=${name%_template}
-    noctalia_edit "[theme.templates.user.$name]" "" "input_path  = \"~/.local/share/npndz_dotfiles/features/${PWD##*/}/$1\""
-    noctalia_edit "[theme.templates.user.$name]" "" "output_path = \"${2/#$HOME/\~}\""
-    [ -z "${3:-}" ] || noctalia_edit "[theme.templates.user.$name]" "" "post_hook   = \"$3\""
+noctalia_add_custom_theme_template() {
+    local file
+    file=$(feature_file "$1") || return
+
+    # The template's name in Noctalia's config comes from the file's name:
+    # niri_background_template.kdl -> niri_background
+    local name=${1%%.*}         # drop the extension
+    name=${name%_template}      # drop the _template ending
+    local table="[theme.templates.user.$name]"
+
+    # The script names the result with ~, which the shell has already turned
+    # into the full home path. Write it back as ~.
+    local output=${2/#$HOME/\~}
+
+    noctalia_table_add "$table" "input_path  = \"$file\""
+    noctalia_table_add "$table" "output_path = \"$output\""
+
+    if [ -n "${3:-}" ]; then
+        noctalia_table_add "$table" "post_hook   = \"$3\""
+    fi
 }
 
 # noctalia_add_import: adds the one import to the user's own config, in its
 # [include] list.
 noctalia_add_import() {
-    local ours='~/.local/state/npndz_dotfiles/noctalia/config.toml' file=~/.config/noctalia/config.toml
-    # import_wanted looks for a whole line; in a list the path may share its
-    # line, so look for the path first.
-    grep -qsF -- "\"$ours\"" "$file" && return 0
+    local ours='~/.local/state/npndz_dotfiles/noctalia/config.toml'
+    local file=~/.config/noctalia/config.toml
+
+    # In a list our path may share its line with others, so look for the path
+    # itself before asking import_wanted, which compares whole lines.
+    if grep -qsF -- "\"$ours\"" "$file"; then
+        return 0
+    fi
+
     import_wanted noctalia '~/.config/noctalia/config.toml' "files = [ \"$ours\" ]" || return 0
+
     if grep -q '^\[include\]' "$file" && grep -q '^files *= *\[' "$file"; then
-        # The user has an include list of their own: ours joins it.
+        # The user has an include list of their own: ours joins it, first.
+        # (sed "0,/pattern/s||new|" changes only the first line that matches.)
         sed -i "0,/^files *= *\[/s||files = [ \"$ours\",|" "$file"
+
     elif grep -q '^\[include\]' "$file"; then
+        # They have the table but no list in it: the list goes under the header.
         sed -i "0,/^\[include\]/s||[include]\nfiles = [ \"$ours\" ]|" "$file"
+
     else
-        [ ! -s "$file" ] || echo >> "$file"
+        # No include table: add one at the end, after an empty line if the
+        # file has anything in it.
+        if [ -s "$file" ]; then
+            echo >> "$file"
+        fi
         printf '[include]\nfiles = [ "%s" ]\n' "$ours" >> "$file"
     fi
+}
+
+# ---------------------------------------------------------------------------
+# The two functions below are the only place that edits Noctalia's config file.
+
+# noctalia_list_add <table> <list> <value>
+# Adds a value to the end of a list, creating the list and its table when they
+# are not there yet. For example:  noctalia_list_add plugins enabled "kenn/keybind-cheatsheet"
+noctalia_list_add() {
+    noctalia_edit "[$1]" "$2 = [" "    \"$3\","
+}
+
+# noctalia_table_add <table header> <line>: adds a line to the end of a table.
+noctalia_table_add() {
+    noctalia_edit "$1" "" "$2"
+}
+
+# noctalia_edit <table header> <list opening, or empty> <line to add>
+# Rewrites the config file with one line added.
+# - With a list opening such as "enabled = [", the line goes at the end of
+#   that list.
+# - With an empty second argument, the line goes at the end of the table.
+# The tables are always written in one order: include, plugins, templates, our
+# own templates, hooks. So the file reads the same whatever order the features
+# ran in.
+#
+# It is written in awk because awk can read the file one table at a time:
+# with RS = "" a "record" is everything up to the next empty line, which is one
+# table, and with FS = "\n" its "fields" are its lines, so $1 is the header.
+noctalia_edit() {
+    local rest
+    rest=$(awk -v table="$1" -v list="$2" -v line="$3" '
+        # Where a table belongs in the file: 1 is first.
+        function rank(header) {
+            if (header == "[include]") return 1
+            if (header == "[plugins]") return 2
+            if (header == "[theme.templates]") return 3
+            if (header ~ /^\[theme\.templates\.user\./) return 4
+            return 5
+        }
+
+        BEGIN { RS = ""; FS = "\n" }
+
+        # Every table: remember its text and its header, and note which one
+        # is the table we were asked to add to.
+        {
+            block[NR] = $0
+            head[NR] = $1
+            if ($1 == table) at = NR
+        }
+
+        END {
+            n = NR
+
+            # The table is not in the file yet: start it, with just its header.
+            if (!at) {
+                at = ++n
+                block[at] = table
+                head[at] = table
+            }
+
+            if (list == "") {
+                # A plain line: at the end of the table.
+                block[at] = block[at] "\n" line
+
+            } else if (index(block[at] "\n", "\n" list "\n")) {
+                # The list is there. Go through the table line by line and
+                # put the new line just before the "]" that closes the list.
+                count = split(block[at], rows, "\n")
+                out = ""
+                inside = 0
+                for (i = 1; i <= count; i++) {
+                    if (inside && rows[i] == "]") {
+                        out = out line "\n"
+                        inside = 0
+                    }
+                    if (rows[i] == list) inside = 1
+                    out = out rows[i] (i < count ? "\n" : "")
+                }
+                block[at] = out
+
+            } else {
+                # The list is not there yet: start it with this one line.
+                block[at] = block[at] "\n" list "\n" line "\n]"
+            }
+
+            # Write the tables out by rank, with an empty line between them.
+            first = 1
+            for (r = 1; r <= 5; r++) {
+                for (i = 1; i <= n; i++) {
+                    if (rank(head[i]) == r) {
+                        printf "%s%s\n", (first ? "" : "\n"), block[i]
+                        first = 0
+                    }
+                }
+            }
+        }
+    ' "$NOCTALIA_CONFIG")
+
+    printf '%s\n' "$rest" > "$NOCTALIA_CONFIG"
 }

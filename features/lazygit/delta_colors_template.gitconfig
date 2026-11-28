@@ -1,0 +1,19 @@
+# delta's colours for changed lines in lazygit's diff view, from the Noctalia
+# palette: the terminal's red and green, darkened, as a background behind the
+# syntax colours. Noctalia renders this template to
+# ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig on every palette
+# change. Edit the template, not the generated file.
+#
+# set_lightness is how dark the colour is made: 0 is black, 100 is white.
+# A changed line gets the darker one; the words that changed within it get the
+# lighter one, so they stand out. Green is set darker than red because it reads
+# brighter at the same number.
+[delta]
+    minus-style                   = syntax "{{colors.terminal_normal_red.default.hex | set_lightness 20}}"
+    minus-emph-style              = syntax "{{colors.terminal_normal_red.default.hex | set_lightness 35}}"
+    minus-empty-line-marker-style = normal "{{colors.terminal_normal_red.default.hex | set_lightness 20}}"
+    plus-style                    = syntax "{{colors.terminal_normal_green.default.hex | set_lightness 18}}"
+    plus-emph-style               = syntax "{{colors.terminal_normal_green.default.hex | set_lightness 28}}"
+    plus-empty-line-marker-style  = normal "{{colors.terminal_normal_green.default.hex | set_lightness 18}}"
+    line-numbers-minus-style      = "{{colors.terminal_normal_red.default.hex}}"
+    line-numbers-plus-style       = "{{colors.terminal_normal_green.default.hex}}"

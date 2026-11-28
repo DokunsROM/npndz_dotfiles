@@ -7,6 +7,9 @@ input {
         tap
         natural-scroll
     }
+    // When the keyboard moves the focus, the pointer jumps to the middle of
+    // the newly focused window.
+    warp-mouse-to-focus
 }
 
 layout {

@@ -100,10 +100,10 @@ check "claude: the user's other settings stay"               is "$(value_get_cla
 echo "Noctalia's config file (specs: A feature is a folder)"
 : > "$NOCTALIA_CONFIG"
 at_first_login "noctalia msg templates-apply"
-noctalia_add_custom_template niri_background_template.kdl ~/.local/state/npndz_dotfiles/niri/background.kdl
-noctalia_add_template community fzf
+noctalia_add_custom_theme_template niri_background_template.kdl ~/.local/state/npndz_dotfiles/niri/background.kdl
+noctalia_add_theme_template community fzf
 noctalia_add_plugin kenn/keybind-cheatsheet
-noctalia_add_template builtin niri
+noctalia_add_theme_template builtin niri
 noctalia_add_config niri.kdl
 noctalia_add_plugin oldirtty/color_picker
 at_first_login "noctalia msg greeter-sync"

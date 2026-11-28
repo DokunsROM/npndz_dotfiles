@@ -14,9 +14,9 @@ local function define()
   for _, group in ipairs({ "SnacksPickerListTitle", "SnacksPickerInputTitle", "FloatTitle" }) do
     vim.api.nvim_set_hl(ns, group, { link = "ExplorerTitle" })
   end
-  -- The selected row is the selection colour, as in the pickers.
-  vim.api.nvim_set_hl(ns, "SnacksPickerListCursorLine", { link = "Visual" })
-  vim.api.nvim_set_hl(ns, "CursorLine", { link = "Visual" })
+  -- The row the cursor is on has the hover background, as in the pickers.
+  vim.api.nvim_set_hl(ns, "SnacksPickerListCursorLine", { link = "ExplorerCursorLine" })
+  vim.api.nvim_set_hl(ns, "CursorLine", { link = "ExplorerCursorLine" })
 end
 
 local function apply()
