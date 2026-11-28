@@ -75,25 +75,46 @@ noctalia_add_import() {
         return 0
     fi
 
+    # TOML has two more ways to write includes, on one line:
+    #   include = { files = [ ... ] }      include.files = [ ... ]
+    # Editing those safely is beyond a few lines of sed, so such a file is
+    # left alone and the user is told.
+    if grep -qsE '^[[:space:]]*include[[:space:]]*[.=]' "$file"; then
+        tell_user "Noctalia: your ~/.config/noctalia/config.toml has an include list written on one line, so it was left alone and the preset is not loaded. To load it, add this to that list: \"$ours\""
+        return 0
+    fi
+
     import_wanted noctalia '~/.config/noctalia/config.toml' "files = [ \"$ours\" ]" || return 0
 
-    if grep -q '^\[include\]' "$file" && grep -q '^files *= *\[' "$file"; then
-        # The user has an include list of their own: ours joins it, first.
-        # (sed "0,/pattern/s||new|" changes only the first line that matches.)
-        sed -i "0,/^files *= *\[/s||files = [ \"$ours\",|" "$file"
+    # The lines of the user's [include] table, if they have one: from its
+    # header to the next [header].
+    local include_table
+    include_table=$(sed -n '/^\[include\]/,/^\[/p' "$file")
 
-    elif grep -q '^\[include\]' "$file"; then
+    # --follow-symlinks: if the user's file is a link (into their own dotfiles,
+    # say), change the file it points to. Without it sed would replace the
+    # link with a plain file.
+    if echo "$include_table" | grep -q '^[[:space:]]*files[[:space:]]*=[[:space:]]*\['; then
+        # They have an include list of their own: ours joins it, first.
+        # The sed line reads: inside the [include] table only, find
+        # "files = [" (\1 keeps it exactly as written) and put our path after it.
+        sed -i --follow-symlinks "/^\[include\]/,/^\[/ s|^\([[:space:]]*files[[:space:]]*=[[:space:]]*\[\)|\1 \"$ours\",|" "$file" || return
+
+    elif [ -n "$include_table" ]; then
         # They have the table but no list in it: the list goes under the header.
-        sed -i "0,/^\[include\]/s||[include]\nfiles = [ \"$ours\" ]|" "$file"
+        # (sed "0,/pattern/s||new|" changes only the first line that matches.)
+        sed -i --follow-symlinks "0,/^\[include\]/s||[include]\nfiles = [ \"$ours\" ]|" "$file" || return
 
     else
         # No include table: add one at the end, after an empty line if the
         # file has anything in it.
         if [ -s "$file" ]; then
-            echo >> "$file"
+            echo >> "$file" || return
         fi
-        printf '[include]\nfiles = [ "%s" ]\n' "$ours" >> "$file"
+        printf '[include]\nfiles = [ "%s" ]\n' "$ours" >> "$file" || return
     fi
+
+    import_done noctalia '~/.config/noctalia/config.toml'
 }
 
 # ---------------------------------------------------------------------------
@@ -124,6 +145,8 @@ noctalia_table_add() {
 # with RS = "" a "record" is everything up to the next empty line, which is one
 # table, and with FS = "\n" its "fields" are its lines, so $1 is the header.
 noctalia_edit() {
+    # (Held in a variable first: writing straight to the file would empty it
+    # before awk has read it. If awk fails, the file is left as it was.)
     local rest
     rest=$(awk -v table="$1" -v list="$2" -v line="$3" '
         # Where a table belongs in the file: 1 is first.
@@ -191,7 +214,7 @@ noctalia_edit() {
                 }
             }
         }
-    ' "$NOCTALIA_CONFIG")
+    ' "$NOCTALIA_CONFIG") || return
 
     printf '%s\n' "$rest" > "$NOCTALIA_CONFIG"
 }

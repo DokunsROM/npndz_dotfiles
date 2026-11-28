@@ -21,5 +21,6 @@ kitty_add_import() {
 
     import_wanted kitty '~/.config/kitty/kitty.conf' "$line" || return 0
 
-    add_first_line ~/.config/kitty/kitty.conf "$line"
+    add_first_line ~/.config/kitty/kitty.conf "$line" || return
+    import_done kitty '~/.config/kitty/kitty.conf'
 }

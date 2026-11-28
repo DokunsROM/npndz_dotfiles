@@ -41,6 +41,15 @@ rm ~/.config/niri/config.kdl
 niri_add_import
 check "file deleted, record says we added it: created again" is "$(cat ~/.config/niri/config.kdl)" "$import"
 
+# a write that fails is not noted, so it is tried again and not taken for an opt-out
+: > "$RECORD"; rm ~/.config/niri/config.kdl; mkdir ~/.config/niri/config.kdl
+niri_add_import 2>/dev/null
+check "the write failed: nothing is noted"                   is "$(recorded niri)" 0
+rmdir ~/.config/niri/config.kdl
+niri_add_import
+check "the next install adds it"                             is "$(cat ~/.config/niri/config.kdl)" "$import"
+check "and notes it"                                         is "$(recorded niri)" 1
+
 mkdir -p ~/.config/kitty; echo 'font_size 12' > ~/.config/kitty/kitty.conf
 kitty_add_import
 check "kitty: import goes first, the user's line stays"      is "$(cat ~/.config/kitty/kitty.conf)" 'include ${HOME}/.local/state/npndz_dotfiles/kitty/config.conf'$'\n''font_size 12'
@@ -49,6 +58,13 @@ printf 'alias x=y\n' > ~/.bashrc
 bash_add_import
 check "bash: import goes at the end"                         is "$(tail -1 ~/.bashrc)" '. "$HOME/.local/state/npndz_dotfiles/bash/config.sh"'
 check "bash: the user's line stays"                          is "$(head -1 ~/.bashrc)" 'alias x=y'
+: > "$RECORD"; printf 'alias x=y' > ~/.bashrc          # no newline at the end of the file
+bash_add_import
+check "bash, no final newline: the user's last line is intact" is "$(head -1 ~/.bashrc)" 'alias x=y'
+check "bash, no final newline: ours is a line of its own"    is "$(sed -n 2p ~/.bashrc)" '. "$HOME/.local/state/npndz_dotfiles/bash/config.sh"'
+: > "$RECORD"; : > ~/.bashrc
+bash_add_import
+check "bash, empty file: ours is the first line"             is "$(cat ~/.bashrc)" '. "$HOME/.local/state/npndz_dotfiles/bash/config.sh"'
 
 ours='"~/.local/state/npndz_dotfiles/noctalia/config.toml"'
 noctalia_add_import
@@ -63,13 +79,48 @@ check "noctalia, own include list: ours joins it"            is "$(sed -n 2p ~/.
 check "noctalia, own include list: the rest is untouched"    is "$(tail -2 ~/.config/noctalia/config.toml)" '[bar]'$'\n''order = [ "default" ]'
 noctalia_add_import
 check "noctalia: not added twice"                            is "$(grep -c npndz ~/.config/noctalia/config.toml)" 1
+toml_ok() { python3 -c 'import tomllib, sys; tomllib.load(open(sys.argv[1], "rb"))' "$1"; }
+includes() { python3 -c 'import tomllib, sys; print(" ".join(tomllib.load(open(sys.argv[1], "rb"))["include"]["files"]))' "$1"; }
+mine=~/.config/noctalia/config.toml
+
+: > "$RECORD"; printf '[include]\n  files = [ "mine.toml" ]\n' > $mine          # the key is indented
+noctalia_add_import
+check "noctalia, indented list: still valid TOML"            toml_ok $mine
+check "noctalia, indented list: ours joins it"               is "$(includes $mine)" "~/.local/state/npndz_dotfiles/noctalia/config.toml mine.toml"
+
+: > "$RECORD"; printf '[other]\nfiles = [ "x" ]\n\n[include]\nfiles = [ "mine.toml" ]\n' > $mine   # another table has a files key
+noctalia_add_import
+check "noctalia, a files key in another table: that one is untouched" is "$(sed -n 2p $mine)" 'files = [ "x" ]'
+check "noctalia, a files key in another table: ours is in [include]" is "$(includes $mine)" "~/.local/state/npndz_dotfiles/noctalia/config.toml mine.toml"
+
+: > "$RECORD"; printf '[include]\nfiles = [\n    "mine.toml",\n]\n' > $mine          # a list over several lines
+noctalia_add_import
+check "noctalia, a list over several lines: ours joins it"   is "$(includes $mine)" "~/.local/state/npndz_dotfiles/noctalia/config.toml mine.toml"
+
+for form in 'include = { files = [ "mine.toml" ] }' 'include.files = [ "mine.toml" ]'; do
+    : > "$RECORD"; rm -f "$state/next_steps"; echo "$form" > $mine
+    noctalia_add_import
+    check "noctalia, includes on one line: left alone"       is "$(cat $mine)" "$form"
+    check "noctalia, includes on one line: not noted"        is "$(recorded noctalia)" 0
+    check "noctalia, includes on one line: they are told"    grep -q 'Noctalia: your' "$state/next_steps"
+done
+
+: > "$RECORD"; printf '[include]\nfiles = [ "mine.toml" ]\n' > ~/real_noctalia.toml; ln -sf ~/real_noctalia.toml $mine   # their file is a link
+noctalia_add_import
+check "noctalia, the config is a link: it is still a link"   test -L $mine
+check "noctalia, the config is a link: the real file got it" is "$(includes ~/real_noctalia.toml)" "~/.local/state/npndz_dotfiles/noctalia/config.toml mine.toml"
+rm $mine ~/real_noctalia.toml
 
 : > "$RECORD"; mkdir -p ~/.config/nvim; echo '-- mine' > ~/.config/nvim/init.lua
 nvim_add_import
 check "nvim, the user's own init.lua: left alone"            is "$(cat ~/.config/nvim/init.lua)" '-- mine'
 check "nvim, the user's own init.lua: not noted"             is "$(recorded nvim)" 0
 check "nvim, the user's own init.lua: they are told"         grep -q 'Neovim: you already have your own' "$state/next_steps"
-rm ~/.config/nvim/init.lua
+rm ~/.config/nvim/init.lua; rm -f "$state/next_steps"; echo '" mine' > ~/.config/nvim/init.vim
+nvim_add_import
+check "nvim, the user's own init.vim: no init.lua is made"   test ! -e ~/.config/nvim/init.lua
+check "nvim, the user's own init.vim: they are told"         grep -q 'init.vim' "$state/next_steps"
+rm ~/.config/nvim/init.vim
 nvim_add_import
 check "nvim, no file: created with the import"               is "$(cat ~/.config/nvim/init.lua)" 'dofile(vim.fn.expand("~/.local/state/npndz_dotfiles/nvim/config.lua"))'
 
@@ -91,6 +142,12 @@ check "the user changed it: left alone"                      is "$(value_get_qt6
 set_value qt6ct Appearance/custom_palette true
 set_value qt6ct Appearance/color_scheme_path /a/b.conf
 check "qt6ct, the user's own file: only our two values change" is "$(cat $conf)" '[Fonts]'$'\n''fixed="Sans,9"'$'\n\n''[Appearance]'$'\n''style=Fusion'$'\n''custom_palette=true'$'\n''color_scheme_path=/a/b.conf'$'\n\n''[Interface]'$'\n''x=1'
+
+# a write that fails is not noted
+: > "$RECORD"; mkdir -p ~/.claude; echo 'not json' > ~/.claude/settings.json
+set_value claude theme custom:noctalia 2>/dev/null
+check "claude, a settings file that cannot be read: nothing is noted" is "$(grep -c claude "$RECORD")" 0
+check "claude, a settings file that cannot be read: it is left as it was" is "$(cat ~/.claude/settings.json)" 'not json'
 
 mkdir -p ~/.claude; echo '{"model": "x"}' > ~/.claude/settings.json
 set_value claude theme custom:noctalia

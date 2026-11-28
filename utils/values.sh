@@ -41,7 +41,9 @@ set_value() {
         sed -i "\|$line|d" "$RECORD"
     fi
 
-    "value_set_$program" "$setting" "$value"
+    # If the write fails, stop here: noting it would make the next install
+    # believe the value was set and then changed by the user.
+    "value_set_$program" "$setting" "$value" || return
 
     # %-8s pads the program's name so the columns line up.
     printf 'value   %-8s  %s  %s\n' "$program" "$setting" "$value" >> "$RECORD"
@@ -75,6 +77,8 @@ value_set_qt6ct() {
     mkdir -p ~/.config/qt6ct
     touch "$file"
 
+    # (Held in a variable first: writing straight to the file would empty it
+    # before awk has read it. If awk fails, the file is left as it was.)
     local rest
     rest=$(awk -v section="[${1%%/*}]" -v key="${1#*/}" -v value="$2" '
         # Called when our section ends: if the key was not in it, add it there.
@@ -115,7 +119,7 @@ value_set_qt6ct() {
                 print key "=" value
             }
         }
-    ' "$file")
+    ' "$file") || return
 
     printf '%s\n' "$rest" > "$file"
 }

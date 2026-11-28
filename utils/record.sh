@@ -8,8 +8,8 @@ RECORD=~/.local/state/npndz_dotfiles/record
 # Answers "should the import be added to the user's file now?", following the
 # four cases in the specs. Yes is success (0), no is failure (1), so it is
 # used as:  import_wanted ... || return 0
-# On a yes it also notes the import in the record, and creates the user's file,
-# empty, if it was not there.
+# On a yes it also creates the user's file, empty, if it was not there. The
+# caller then writes the line, and calls import_done to note it.
 import_wanted() {
     local program=$1
     local shown=$2      # the file as written in the record, with ~
@@ -38,17 +38,28 @@ import_wanted() {
         mkdir -p "$(dirname "$file")"
         touch "$file"
     fi
+}
 
-    # Note it, once. %-8s pads the program's name so the columns line up.
-    if ! grep -q "$noted" "$RECORD"; then
+# import_done <program> <the user's file>
+# Notes in the record that the import was added, once. Called after the line
+# has been written, so a write that failed is tried again at the next install
+# and is not mistaken for the user having removed the line.
+import_done() {
+    local program=$1
+    local shown=$2
+
+    # %-8s pads the program's name so the columns line up.
+    if ! grep -q "^import  *$program " "$RECORD"; then
         printf 'import  %-8s  %s\n' "$program" "$shown" >> "$RECORD"
     fi
 }
 
 # add_first_line <file> <line>: puts a line at the top of a file.
 add_first_line() {
+    # Held in a variable first: writing straight to the file would empty it
+    # before it has been read.
     local rest
-    rest=$(cat "$1")
+    rest=$(cat "$1") || return
 
     printf '%s\n' "$2" > "$1"
 

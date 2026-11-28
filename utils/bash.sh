@@ -22,5 +22,13 @@ bash_add_import() {
 
     import_wanted bash '~/.bashrc' "$line" || return 0
 
-    echo "$line" >> ~/.bashrc
+    # If the file's last line does not end with a newline, ours would be glued
+    # onto it. tail -c1 prints the file's last character; $( ) drops a newline,
+    # so the result is empty exactly when the file ends properly (or is empty).
+    if [ -n "$(tail -c1 ~/.bashrc)" ]; then
+        echo >> ~/.bashrc || return
+    fi
+
+    echo "$line" >> ~/.bashrc || return
+    import_done bash '~/.bashrc'
 }

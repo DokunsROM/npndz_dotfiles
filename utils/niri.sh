@@ -18,5 +18,6 @@ niri_add_import() {
 
     import_wanted niri '~/.config/niri/config.kdl' "$line" || return 0
 
-    add_first_line ~/.config/niri/config.kdl "$line"
+    add_first_line ~/.config/niri/config.kdl "$line" || return
+    import_done niri '~/.config/niri/config.kdl'
 }
