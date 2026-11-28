@@ -4,26 +4,19 @@ The working document for planning this project's architecture. Nothing is built 
 
 How to read it: **Decided** holds what has been agreed, with the date. **Open** holds the questions still to settle, taken one at a time. A question moves to Decided once it is answered; it is not answered by being written down.
 
-## Status (updated 2026-11-28, at the greenlight)
+## Status (updated 2026-11-28, after the first build)
 
-**The design was greenlit by the author on 2026-11-28.** Building may start. Every feature in the map (`docs/map.html`) is marked locked: 30 features (25 base, 5 extras), their scripts and files, the manifest and the Storyboard.
+**The design was greenlit by the author on 2026-11-28,** and the same day the five verifications were run, the installer was built, and everything that needs neither sudo nor a clean machine was tested. The full account, with every decision made on the author's behalf, is in `docs/report_2026-11-28.md`.
 
 Where things stand:
 
-- Open questions 1, 2 and 4 were settled on 2026-11-28 and are under Decided. Questions 5, 6 and 9 close with the greenlight and the verifications below. Questions 3, 7 and 8 can follow a first working build.
-- `docs/specs.md` and `docs/map.html` were committed at the greenlight.
+- **Verified:** the five checks listed at the greenlight. Three passed as designed (qt6ct, `display_watch`, the LazyVim layout apart from one line). Two showed that something as drawn could not work, and each was changed in the way closest to the design: the first-login script (Noctalia is not ready when its `started` hook fires) and lazygit (it will not start if the user's config file is missing). **Both changes, and the smaller ones found while building, wait for the author's review;** they are listed in the report.
+- **Built:** `install.sh`, `manifest.sh`, the helpers in `utils/`, and all 30 feature folders. The feature scripts and files were generated from the map's own data, so they are what was reviewed, apart from the changed lines.
+- **Tested:** the helpers against the rules in this document, the whole installer as a dry run in a throwaway home (no extras, all extras, and a second run over an existing install), its output against the map's Storyboard file by file, and a real first login in a nested session. See `tests/`.
+- **Not tested, because it needs sudo or a clean machine:** installing packages, the login screen, system policy files in place, and a first login after a real reboot. This is the clean VM run.
+- Open questions 1, 2, 4, 5 and 6 are closed. Question 9 is answered by the build. Questions 3, 7 and 8 remain.
 
-What comes next, in this order:
-
-1. **The verifications,** on the author's laptop, each in a throwaway home or a nested session so the real setup is not touched. Riskiest first:
-   1. The full LazyVim set loading through our layout: `~/.config/nvim/init.lua` runs `nvim/config.lua` in the state folder, which runs `features/neovim/bootstrap.lua` and loads `features/neovim/nvim.lua`, which points at the feature's `lua/` folder. With it, the guard that makes our colour scheme skip its recolouring while `nvim/palette.lua` is empty; that guard is not written yet, and the colour scheme must read the palette from the state folder.
-   2. Noctalia's `started` hook: that it runs `features/noctalia/first_login`, that `noctalia msg` commands work at that moment, and that the script removes the list and its own entry.
-   3. lazygit reading two config files through `LG_CONFIG_FILE`, ours first and the user's second.
-   4. qt6ct starting from a config file that holds only our two values.
-   5. `display_watch`: read the code (it is the first build's `bin/` script), then run it in a nested session.
-   A failed check goes back to the author with the failure and the options. At the greenlight the author asked that work not stop for one: the failure and the options are written down, the option closest to the design as written is taken and marked as needing his review, and whatever is not affected carries on.
-2. **Building,** in an order proposed after the verifications.
-3. **Testing** everything that needs neither sudo nor a clean machine. The rest waits for the author.
+What comes next: the author's review of the changes in the report, then a clean VM run.
 
 ## What this is
 
@@ -73,7 +66,7 @@ Three places, each with one owner:
 - **The feature that installs a program adds that import** (2026-11-28), with a helper such as `niri_add_import` in its own script. There is no separate step that connects every program. The import line is all that is written into the user's file: no comments.
 - **These files are not in `~/.config`** because that is where people go to change things, and these are not for editing. They are not in a program's own folder under `~/.config` either: niri's folder there is the user's, not ours.
 - **Files written while the desktop runs sit under the program that reads them,** in the same folder as its `config` file and not at the top: `~/.local/state/npndz_dotfiles/niri/displays.kdl` for the display settings our script saves, `niri/background.kdl` and `nvim/palette.lua` for the colour files Noctalia writes from our templates. They are kept across installs.
-- **The feature that owns such a file puts it in place at install** (2026-11-28), so it is always there and nothing has to load it as optional. All three start empty: our display script fills in the display settings file, and Noctalia fills in the two colour files at first login. None is overwritten once it exists. An empty file is enough: niri accepts an empty include and reloads by itself when the file changes (tested 2026-11-28), and our Neovim colour scheme is to skip its recolouring while the palette is empty (a guard still to be written). Rendering the templates at install was considered and dropped as unnecessary.
+- **The feature that owns such a file puts it in place at install** (2026-11-28), so it is always there and nothing has to load it as optional. All three start empty: our display script fills in the display settings file, and Noctalia fills in the two colour files at first login. None is overwritten once it exists. An empty file is enough: niri accepts an empty include and reloads by itself when the file changes (tested 2026-11-28), and our Neovim colour scheme skips its recolouring while the palette is empty (written and tested 2026-11-28). Rendering the templates at install was considered and dropped as unnecessary.
 - **An install rewrites each `config` file in full.** That is how a removed feature disappears. The other files in a program's folder are left alone, and so are the installer's own records, `extras` and `record`.
 - **One command does everything.** The single install command fetches the repo, installs, and writes each program's `config` file. Running it again updates.
 
@@ -87,6 +80,7 @@ Checked on 2026-11-27: niri, Noctalia, kitty, git and Neovim's plugin loader can
   manifest.sh         two lists: the base features, and the extras
   features/           one folder per feature
   utils/              the shared helpers the feature scripts call, one file per program
+  tests/              checks that run on a working machine without sudo (added at the build; see Open, 8)
   docs/
 ```
 
@@ -161,7 +155,7 @@ A few commands have to be sent to a running Noctalia, and Noctalia is not runnin
 - **The script then removes the list and its own entry,** so nothing runs at later logins. This is the state folder being updated to match the machine: nothing is waiting any more. The next install puts both back if a feature has something to run.
 - **Nothing is written into niri's `config` file for this.** That file holds only include lines.
 - Cleaning up at shutdown, or keeping the list in a temporary folder, were considered: the first needs an entry for each way a session can end and is skipped by a crash; the second does not survive the reboot between the install and the first login.
-- Not yet run: that Noctalia's `started` hook fires late enough for these commands to work.
+- **The hook fires too early for the commands, so the script waits** (tested 2026-11-28; this change needs the author's review). Noctalia runs the hook a fraction of a second after it starts. On a new machine it then needs about 20 seconds to fetch its plugins and community templates, and a command sent to it in that time can hold it up long enough for the template download to fail. So the script hands over to a copy of itself, returns at once, and the copy watches Noctalia's folders until the plugins and templates are there (two minutes at most) before it runs the list.
 
 ### Principles (2026-11-27)
 
@@ -178,10 +172,10 @@ Each of these needs an answer before the part it covers is built. Several of the
 3. **Updating an installed machine** when an update needs more than rewritten config files, such as a package to add or remove.
 4. **The installer's own records.** Settled 2026-11-28; see the same section.
 5. **Scope of the base and the list of extras.** Trimmed on 2026-11-27, and again on 2026-11-28 when Teams, Joplin and the GitHub CLI left the extras (25 base features and 5 extras remain). Closed 2026-11-28: every feature was marked locked at the greenlight.
-6. **Loading not yet proven:** lazygit reading two files, and the full LazyVim set started from our file.
+6. **Loading not yet proven.** Closed 2026-11-28: lazygit reads two files, ours first, provided the user's file exists, so the lazygit feature creates it empty; the full LazyVim set starts from our file, with the user's own `lua/plugins` loaded only when that folder exists.
 7. **A file in the repo changed by hand:** what the installer does when it finds one.
-8. **Testing:** what is checked before something counts as done, and where (VM, spare PC, laptop).
-9. **How the first build is used:** what is carried over as knowledge, and what is rewritten.
+8. **Testing:** what is checked before something counts as done, and where (VM, spare PC, laptop). A start was made on 2026-11-28: `tests/` holds what can be checked on a working machine without sudo. Whether that folder belongs in the repo is the author's call.
+9. **How the first build is used:** what is carried over as knowledge, and what is rewritten. Answered by the build of 2026-11-28: carried over unchanged are the config contents, the palette, the Neovim colour mapping, `display_watch` and the working commands; the installer, the helpers and the layout are new.
 
 ## Reference
 

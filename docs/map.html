@@ -976,7 +976,7 @@ const P = {
     fresh: "The package ships no config file. Plain Neovim, with no plugins. LazyVim is not a package: it is a set of plugins that lazy.nvim downloads at the first start, and something has to bootstrap lazy.nvim from an init file.",
     min: "One init file that bootstraps lazy.nvim with LazyVim's plugin spec. LazyVim's own starter puts it in `~/.config/nvim/init.lua`. Tested here: `/etc/xdg/nvim/sysinit.vim` works as the place too, with nothing in the user's folder.",
     layer: "The system file runs, then the user's `init.lua`. lazy.nvim takes plugin specs from any folder it is given, and a later spec for the same plugin overrides an earlier one.",
-    open: "The system-file test used lazy.nvim alone, in an isolated setup. It has not been run with the full LazyVim set." },
+    open: "The system-file test used lazy.nvim alone, in an isolated setup. The layout this project uses, an `init.lua` that runs a file outside the config folder, was run with the full LazyVim set on 2026-11-28." },
   lazygit: { name: "lazygit",
     admin: [],
     user: [["~/.config/lazygit/config.yml", "The one file."]],
@@ -984,7 +984,7 @@ const P = {
     fresh: "The package ships no config file. It runs on built-in defaults.",
     min: "Nothing.",
     layer: "No include and no system-wide location. The `LG_CONFIG_FILE` variable can name several files separated by commas, which lazygit's docs say are merged. A repo can also carry its own `.git/lazygit.yml`.",
-    open: "Whether lazygit creates its config file at first start, and whether several files really merge." },
+    open: "Tested 2026-11-28 on 0.66: several files named in `LG_CONFIG_FILE` do merge, and a later one wins. lazygit creates its own config file at first start only when that variable is not set; with it set, a named file that does not exist stops lazygit with an error." },
   fastfetch: { name: "fastfetch",
     admin: [["/etc/xdg/fastfetch/", "Not there on a fresh install."], ["/etc/fastfetch/", "Not there on a fresh install."]],
     user: [["~/.config/fastfetch/config.jsonc", "Not there on a fresh install."]],
@@ -1122,7 +1122,7 @@ const F = [
   { id: "palette", g: "theme", name: "Palette", tag: "Ayu Mirage, one source",
     what: "One palette file drives every colour. Noctalia renders it into each program's own format through templates: its built-in ones, community ones it downloads, and two of ours. Each program's own feature registers the template for that program.",
     needs: [["noctalia", "Noctalia renders the templates"]],
-    note: ["Community templates download on first use, and an apply that races the download skips them. A second apply once the desktop is up picks them up.",
+    note: ["Community templates download when Noctalia first starts, about 20 seconds on a new machine, and Noctalia does not render one by itself once it has arrived. So one more apply is queued for the first login, and the first-login script waits for the download before running it (tested 2026-11-28).",
            "Noctalia's built-in templates wire themselves in. The niri one adds `include \"noctalia.kdl\"` to `~/.config/niri/config.kdl`, the kitty one adds an include to `kitty.conf`, and the btop one sets btop's theme. The niri one needs `~/.config/niri/config.kdl` to exist: without it, it warns and does nothing."] },
   { id: "fonts", g: "theme", name: "Font", tag: "JetBrains Mono",
     what: "The one font, used by the terminal, Noctalia and the login screen.", needs: [] },
@@ -1133,7 +1133,7 @@ const F = [
   { id: "qt", g: "theme", name: "Qt apps", tag: "qt6ct, palette colours",
     what: "Qt apps take their colours from qt6ct, which reads a file Noctalia generates.",
     note: ["Noctalia's Qt template writes the colour file and nothing else, so both of these are ours to set.",
-           "Open: the prototype also set `style=Fusion` and `standard_dialogs=default` in qt6ct's file. They look like qt6ct's own defaults; not yet confirmed."],
+           "The prototype also set `style=Fusion` and `standard_dialogs=default` in qt6ct's file. Both are qt6ct's own defaults: a window drawn with only our two values is the same as one drawn with all four (tested 2026-11-28)."],
     needs: [["palette", "the template writes the colours"], ["niri", "the variable is set in niri's environment"]] },
 
   // -------------------------------------------------------------- terminal
@@ -1163,8 +1163,9 @@ const F = [
   { id: "nvim", g: "apps", name: "Neovim", tag: "LazyVim",
     what: "Neovim with LazyVim, coloured from the palette.",
     needs: [["palette", "our template renders its colours"], ["lazygit", "opened inside it"]],
-    note: ["The palette file Neovim reads is created empty at install, because Neovim is started during the install, before Noctalia has run. Our colour scheme has to skip its recolouring while the palette is empty. That guard is not written or tested yet.",
-           "That file is `~/.local/state/npndz_dotfiles/nvim/palette.lua`, so our colour scheme has to load it from that path. The prototype's code loads it from Neovim's own folder and needs that one change."] },
+    note: ["The palette file Neovim reads is created empty at install, because Neovim is started during the install, before Noctalia has run. While it is empty our colour scheme leaves tokyonight as it comes, and recolours when Noctalia fills the file and signals Neovim (tested 2026-11-28).",
+           "That file is `~/.local/state/npndz_dotfiles/nvim/palette.lua`. One small file of ours, `lua/npndz/palette.lua`, reads it for the colour scheme, the buffer line and the status line.",
+           "The user's own `lua/plugins` folder is loaded only if it exists: the plugin manager stops with an error when told to import a folder that is not there (tested 2026-11-28)."] },
   { id: "lazygit", g: "apps", name: "lazygit", tag: "with delta",
     what: "The git interface, with side-by-side diffs through delta.",
     needs: [] },
@@ -1358,7 +1359,7 @@ const FOLDER = {
    [
     "first_login",
     "ff-noctalia-first-login",
-    "A script of ours. Noctalia runs it once, at the first login after an install: it runs the commands the features queued, then removes the list and its own entry."
+    "A script of ours. Noctalia runs it once, at the first login after an install: it waits until Noctalia has fetched its plugins and community templates, runs the commands the features queued, then removes the list and its own entry."
    ]
   ]
  },
@@ -1416,7 +1417,7 @@ const FOLDER = {
    [
     "sync_palette",
     "ff-greeter-sync",
-    "A script of ours, from the first build with its paths changed; not yet run in this layout. It turns the palette into the form the login screen wants and hands it over through the greeter's own helper."
+    "A script of ours, from the first build with its paths changed. Its last step needs sudo and has not been run in this layout. It turns the palette into the form the login screen wants and hands it over through the greeter's own helper."
    ]
   ]
  },
@@ -1991,12 +1992,12 @@ const FOLDER = {
    [
     "nvim.lua",
     "ff-nvim-spec",
-    "One plugin spec: it tells the plugin manager to treat this feature's folder as a local plugin and load the settings in `lua/npndz/plugins/`. Not yet run."
+    "One plugin spec: it tells the plugin manager to treat this feature's folder as a local plugin, load the settings in `lua/npndz/plugins/`, and run our options when it loads."
    ],
    [
     "bootstrap.lua",
     "ff-nvim-bootstrap",
-    "Fetches lazy.nvim, the plugin manager, the first time Neovim starts. Neovim's config file runs this first. It is LazyVim's own standard start-up snippet; not yet run here."
+    "Fetches lazy.nvim, the plugin manager, the first time Neovim starts. Neovim's config file runs this first. It is LazyVim's own standard start-up snippet."
    ],
    [
     "lua/",

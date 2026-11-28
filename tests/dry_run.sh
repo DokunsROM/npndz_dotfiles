@@ -19,6 +19,8 @@ ln -sfn "$here" "$home/.local/share/npndz_dotfiles"
 [ -e "$home/.bashrc" ] || cp /etc/skel/.bashrc "$home/.bashrc"
 
 cd "$home"
-env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME \
-    HOME="$home" USER="$USER" DRY_RUN_LOG="$home/sudo.log" PATH="$here/tests/stubs:$PATH" \
+# A clean environment, so that nothing of this session's reaches the install:
+# NVM_DIR, for one, would send nvm to your real ~/.nvm.
+env -i HOME="$home" USER="$USER" LOGNAME="$USER" TERM="${TERM:-xterm}" LANG="${LANG:-C.UTF-8}" \
+    XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" DRY_RUN_LOG="$home/sudo.log" PATH="$here/tests/stubs:/usr/local/bin:/usr/bin" \
     python3 "$here/tests/drive.py" "${2:-}" bash "$home/.local/share/npndz_dotfiles/install.sh"
