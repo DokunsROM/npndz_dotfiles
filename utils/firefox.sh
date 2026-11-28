@@ -5,6 +5,11 @@
 # Merges one of the feature's files into the policy file, with sudo. Entries
 # already there are kept; ours are added to them.
 firefox_add_policy() {
+    if [ $# -ne 1 ] || [ ! -e "$1" ]; then
+        echo "    usage: firefox_add_policy <file>, with a file that is in this feature's folder" >&2
+        return 1
+    fi
+
     sudo mkdir -p /etc/firefox/policies
 
     # The merge is a few lines of Python, which reads and writes JSON safely.

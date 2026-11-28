@@ -26,6 +26,12 @@ noctalia_add_config() {
 
 # noctalia_add_plugin <plugin>: adds a plugin to the list of enabled plugins.
 noctalia_add_plugin() {
+    # ($# is how many arguments the helper was given.)
+    if [ $# -ne 1 ]; then
+        echo "    usage: noctalia_add_plugin <plugin>" >&2
+        return 1
+    fi
+
     noctalia_list_add plugins enabled "$1"
 }
 
@@ -33,6 +39,12 @@ noctalia_add_plugin() {
 # Turns on one of Noctalia's theme templates: a built-in one, or a community
 # one it downloads. The two kinds are two lists, builtin_ids and community_ids.
 noctalia_add_theme_template() {
+    # A misspelt kind would quietly start a list Noctalia never reads.
+    if [ $# -ne 2 ] || { [ "$1" != builtin ] && [ "$1" != community ]; }; then
+        echo "    usage: noctalia_add_theme_template builtin|community <template>" >&2
+        return 1
+    fi
+
     noctalia_list_add theme.templates "$1_ids" "$2"
 }
 
@@ -40,6 +52,11 @@ noctalia_add_theme_template() {
 # Declares a theme template of ours: one of the feature's files, where Noctalia
 # writes the result, and optionally a command it runs after writing it.
 noctalia_add_custom_theme_template() {
+    if [ $# -lt 2 ] || [ $# -gt 3 ]; then
+        echo "    usage: noctalia_add_custom_theme_template <template file> <file to write> [command]" >&2
+        return 1
+    fi
+
     local file
     file=$(feature_file "$1") || return
 
@@ -119,7 +136,10 @@ noctalia_add_import() {
 }
 
 # ---------------------------------------------------------------------------
-# The two functions below are the only place that edits Noctalia's config file.
+# The functions below write Noctalia's config file for the install, and decide
+# its layout. Two other places depend on that layout: at_first_login in
+# utils/later.sh looks for the [hooks] header, and features/noctalia/first_login
+# counts the plugin lines and, when it is done, deletes the [hooks] table.
 
 # noctalia_list_add <table> <list> <value>
 # Adds a value to the end of a list, creating the list and its table when they

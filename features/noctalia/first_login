@@ -27,6 +27,9 @@ for _ in $(seq 120); do
         && break
     sleep 1
 done
+
+# The folders appear a moment before Noctalia has finished loading what is in
+# them: give it a few seconds.
 sleep 5
 
 # One command per line. Each runs with nothing to read from (</dev/null):

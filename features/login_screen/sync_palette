@@ -9,17 +9,31 @@ stage="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/noctalia-greeter-sync"
 rm -rf "$stage"
 mkdir -m 700 "$stage" || exit 1
 
+# The palette, rewritten as the settings file the login screen reads. A few
+# lines of Python, which reads JSON safely: "python3 -" runs the script that
+# follows, up to the line that says PY, and its output goes into sync.toml.
 python3 - "$palette" > "$stage/sync.toml" <<'PY'
 import json, sys
-c = json.load(open(sys.argv[1]))["dark"]
-roles = {k: v for k, v in c.items() if isinstance(v, str)}
-# The login screen names two roles differently from the palette file.
-roles["outline"] = roles.pop("outline_variant", roles.get("outline", "#000000"))
-roles["surface_variant"] = roles.pop("surface_container", roles.get("surface_variant", "#000000"))
-print('[appearance]\ncorner_radius_scale = 0.0\nfont_family = "JetBrains Mono"')
-print('scheme = "Synced"\ntheme_mode = "dark"\n\n    [appearance.palette]')
-for k in sorted(roles):
-    print('    %s = "%s"' % (k, roles[k].upper()))
+
+dark = json.load(open(sys.argv[1]))["dark"]
+
+# Keep the colours: the entries whose value is text. (The palette file also
+# holds a block of terminal colours, which the login screen does not use.)
+colours = {name: value for name, value in dark.items() if isinstance(value, str)}
+
+# The login screen names two colours differently from the palette file.
+colours["outline"] = colours.pop("outline_variant", colours.get("outline", "#000000"))
+colours["surface_variant"] = colours.pop("surface_container", colours.get("surface_variant", "#000000"))
+
+print('[appearance]')
+print('corner_radius_scale = 0.0')
+print('font_family = "JetBrains Mono"')
+print('scheme = "Synced"')
+print('theme_mode = "dark"')
+print()
+print('    [appearance.palette]')
+for name in sorted(colours):
+    print('    %s = "%s"' % (name, colours[name].upper()))
 PY
 
 # The helper only runs for the user named in PKEXEC_UID. It merges the colours

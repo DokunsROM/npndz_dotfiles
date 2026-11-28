@@ -11,17 +11,12 @@ source "$here/paths.sh"
 state=$STATE
 mkdir -p ~/.local/share
 ln -s "$here" "$REPO"
-for helpers in "$here"/utils/*.sh; do source "$helpers"; done
+for helper_file in "$here"/utils/*.sh; do source "$helper_file"; done
 for config in "${CONFIGS[@]}"; do mkdir -p "${config%/*}"; : > "$config"; done
 touch "$RECORD"
 cd "$here/features/niri"
 
-passed=0 failed=0
-check() {    # check <what> <command>...: the command has to succeed
-    local what=$1; shift
-    if "$@" >/dev/null 2>&1; then passed=$((passed + 1)); else failed=$((failed + 1)); echo "FAILED: $what"; fi
-}
-is() { [ "$1" = "$2" ]; }    # two texts are the same
+source "$here/tests/check.sh"
 imports_noted() { grep -c "^import  *$1 " "$RECORD"; }
 
 echo "The user's config and the one import (specs: The installer's records, and the user's existing config)"
@@ -168,11 +163,11 @@ value   qt6ct     Appearance/custom_palette  true
 once    chromium  default_browser'
 check "recorded: a line that is there"                       recorded once chromium default_browser
 check "recorded: by kind and program alone"                  recorded import niri
-check "recorded: not a program whose name only starts the same" eval '! recorded import nir'
-check "recorded: not a setting whose name only starts the same" eval '! recorded value qt6ct Appearance/custom'
+check "recorded: not a program whose name only starts the same" fails recorded import nir
+check "recorded: not a setting whose name only starts the same" fails recorded value qt6ct Appearance/custom
 check "record_value: the value, spaces and all"              is "$(record_value qt6ct Appearance/color_scheme_path)" '/a path/with spaces.conf'
 record_forget value qt6ct Appearance/custom_palette
-check "record_forget: that line is gone"                     eval '! recorded value qt6ct Appearance/custom_palette'
+check "record_forget: that line is gone"                     fails recorded value qt6ct Appearance/custom_palette
 check "record_forget: the others stay"                       is "$(wc -l < "$RECORD")" 3
 
 echo "Where things live (paths.sh)"
@@ -181,6 +176,18 @@ check "install.sh and paths.sh name the same repo folder"    is "$(grep -m1 '^RE
 # either is ever changed in paths.sh, this says so, and these are the files to change:
 #   grep -rl 'npndz_dotfiles' features docs/specs.md
 check "the paths spelled out in config files still match"    is "$REPO $STATE" "$HOME/.local/share/npndz_dotfiles $HOME/.local/state/npndz_dotfiles"
+
+echo "A helper called wrongly says so, and changes nothing"
+: > "$NOCTALIA_CONFIG"; rm -f "$FIRST_LOGIN" "$NEXT_STEPS"; : > "$RECORD"
+check "a misspelt kind of template is refused"               fails noctalia_add_theme_template buildin qt
+check "a template with no name is refused"                   fails noctalia_add_theme_template builtin
+check "a plugin with no name is refused"                     fails noctalia_add_plugin
+check "our template without a file to write is refused"      fails noctalia_add_custom_theme_template niri_background_template.kdl
+check "an empty first-login command is refused"              fails at_first_login
+check "an empty step for the user is refused"                fails tell_user
+check "a value for a program we do not know is refused"      fails set_value kitty font_size 12
+check "a config file the feature does not have is refused"   fails niri_add_config no_such_file.kdl
+check "nothing was written by any of them"                   is "$(cat "$NOCTALIA_CONFIG" "$RECORD" "$FIRST_LOGIN" "$NEXT_STEPS" 2>/dev/null)" ""
 
 echo "Noctalia's config file (specs: A feature is a folder)"
 : > "$NOCTALIA_CONFIG"
@@ -199,6 +206,4 @@ check "both commands are queued"                             is "$(wc -l < "$sta
 check "our template's result path is written with ~"         grep -qx 'output_path = "~/.local/state/npndz_dotfiles/niri/background.kdl"' "$NOCTALIA_CONFIG"
 check "Noctalia accepts the file"                            noctalia config validate "$NOCTALIA_CONFIG"
 
-echo
-echo "$passed passed, $failed failed"
-[ "$failed" -eq 0 ]
+summary

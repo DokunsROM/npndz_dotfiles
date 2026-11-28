@@ -6,6 +6,13 @@
 # install; its "started" hook runs the list once, through
 # features/noctalia/first_login, which then removes the list and the hook.
 at_first_login() {
+    # ($# is how many arguments the helper was given. A command with spaces
+    # has to be in quotes, to arrive as one.)
+    if [ $# -ne 1 ] || [ -z "$1" ]; then
+        echo "    usage: at_first_login \"<command>\"" >&2
+        return 1
+    fi
+
     echo "$1" >> "$FIRST_LOGIN"
 
     # The first command queued also adds the hook that runs the list. If the
@@ -17,5 +24,10 @@ at_first_login() {
 
 # tell_user <text>: adds a line to the list of steps shown when the install ends.
 tell_user() {
+    if [ $# -ne 1 ] || [ -z "$1" ]; then
+        echo "    usage: tell_user \"<text>\"" >&2
+        return 1
+    fi
+
     echo "- $1" >> "$NEXT_STEPS"
 }

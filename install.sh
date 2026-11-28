@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # npndz_dotfiles: takes a stock Fedora Workstation to a niri + Noctalia desktop.
 #
 # The one command, on a fresh machine:
@@ -88,8 +88,8 @@ cd "$REPO" || exit 1
 # Load where things live, the two lists (BASE and EXTRAS), and every helper.
 source paths.sh
 source manifest.sh
-for helpers in utils/*.sh; do
-    source "$helpers"
+for helper_file in utils/*.sh; do
+    source "$helper_file"
 done
 
 # ------------------------------------------------------------------- extras
@@ -157,19 +157,18 @@ choose_extras() {
         # Wait for one key. (-s: do not show it. -n1: one character.)
         IFS= read -rsn1 key || break
 
+        # An arrow key arrives as three characters: Escape (written $'\e'),
+        # then "[A" for Up or "[B" for Down. After an Escape, read the two that
+        # follow and join them on, so the key reads as one thing below.
+        if [ "$key" = $'\e' ]; then
+            rest=''
+            IFS= read -rsn2 -t 0.05 rest || true
+            key+=$rest
+        fi
+
         case "$key" in
-            $'\e')
-                # An arrow key arrives as three characters: Escape, then "[A"
-                # for Up or "[B" for Down. Read the two that follow.
-                rest=''
-                IFS= read -rsn2 -t 0.05 rest || true
-                case "$rest" in
-                    '[A') at=$(( (at + count - 1) % count )) ;;     # up, wrapping round
-                    '[B') at=$(( (at + 1) % count )) ;;             # down, wrapping round
-                esac
-                ;;
-            k) at=$(( (at + count - 1) % count )) ;;
-            j) at=$(( (at + 1) % count )) ;;
+            k|$'\e[A') at=$(( (at + count - 1) % count )) ;;       # up, wrapping round
+            j|$'\e[B') at=$(( (at + 1) % count )) ;;               # down, wrapping round
             ' ') on[at]=$(( 1 - on[at] )) ;;                        # Space: tick or untick
             a) for ((i = 0; i < count; i++)); do on[i]=1; done ;;
             n) for ((i = 0; i < count; i++)); do on[i]=0; done ;;

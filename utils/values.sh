@@ -17,6 +17,13 @@ set_value() {
     local setting=$2
     local value=$3
 
+    # ($# is how many arguments the helper was given. "declare -F name"
+    # succeeds if a function of that name exists.)
+    if [ $# -ne 3 ] || ! declare -F "value_set_$program" >/dev/null; then
+        echo "    usage: set_value qt6ct|claude <setting> <value>" >&2
+        return 1
+    fi
+
     if recorded value "$program" "$setting"; then
         # We have set this before. What does the file hold now, and what did
         # we set it to then? "value_get_$program" becomes, for qt6ct, a call
