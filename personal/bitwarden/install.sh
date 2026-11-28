@@ -6,8 +6,7 @@ chmod +x ~/.local/bin/bw
 
 # The extension goes to Chromium if it is installed, to Firefox otherwise.
 if command -v chromium-browser >/dev/null; then
-    sudo mkdir -p /etc/chromium/policies/managed
-    sudo ln -sf "$REPO/features/bitwarden/chromium_policy.json" /etc/chromium/policies/managed/npndz_bitwarden.json
+    chromium_add_policy chromium_policy.json
 else
     firefox_add_policy firefox_policy.json
 fi

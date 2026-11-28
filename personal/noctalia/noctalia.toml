@@ -1,0 +1,83 @@
+# Personal Noctalia settings. Where this file and a feature's file set
+# the same value, this one wins, because the manifest lists it later.
+
+# Night light runs from "sunset" to "sunrise", so these two times are when it
+# turns on and off: on at 02:00, off at 12:00.
+[location]
+custom_schedule = true
+sunrise = "12:00"
+sunset = "02:00"
+
+[nightlight]
+enabled = true
+temperature_night = 5000
+
+[lockscreen]
+enabled = false
+fingerprint = false
+lock_before_suspend = false
+
+# Screen off after 5 minutes, suspend after 10.
+[idle]
+behavior_order = [ "screen-off", "lock-and-suspend" ]
+
+    [idle.behavior.screen-off]
+    action = "screen_off"
+    enabled = true
+    timeout = 300.0
+
+    [idle.behavior.lock-and-suspend]
+    action = "suspend"
+    enabled = true
+    lock_before_suspend = false
+    timeout = 600.0
+
+[control_center]
+hidden_tabs = [ "weather" ]
+
+    [[control_center.shortcuts]]
+    type = "nightlight"
+
+    [[control_center.shortcuts]]
+    type = "caffeine"
+
+# Only Reboot and Shut down are offered.
+[shell.session]
+grid = true
+
+    [[shell.session.actions]]
+    action = "lock"
+    enabled = false
+    shortcut = "1"
+
+    [[shell.session.actions]]
+    action = "logout"
+    enabled = false
+    shortcut = "l"
+
+    [[shell.session.actions]]
+    action = "lock_and_suspend"
+    enabled = false
+    shortcut = "3"
+
+    [[shell.session.actions]]
+    action = "reboot"
+    enabled = true
+    shortcut = "r"
+
+    [[shell.session.actions]]
+    action = "shutdown"
+    enabled = true
+    shortcut = "s"
+    variant = "destructive"
+
+[weather]
+enabled = false
+
+# Noctalia's default is the weekday plus the region's date. In some regions
+# that date already starts with the weekday, so the default shows it twice.
+[shell]
+date_format = "%A, %d %B %Y"
+
+[calendar]
+event_time_format = "%-I:%M %p"

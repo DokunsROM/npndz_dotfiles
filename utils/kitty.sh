@@ -2,12 +2,16 @@
 # not read ~ in an include, but it does read ${HOME}, so paths are written
 # that way.
 
-# kitty_add_config [file]: adds an include of the feature's kitty.conf.
+# kitty_add_config [file...]
+# Adds an include of the feature's kitty.conf, or of each file named instead.
 kitty_add_config() {
-    local file
-    file=$(feature_file "${1:-kitty.conf}" '${HOME}') || return
+    local name file
 
-    echo "include $file" >> "$(new_config "$KITTY_CONFIG")"
+    for name in "${@:-kitty.conf}"; do
+        file=$(feature_file "$name" '${HOME}') || return
+
+        echo "include $file" >> "$(new_config "$KITTY_CONFIG")"
+    done
 }
 
 # kitty_add_import

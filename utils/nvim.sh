@@ -1,12 +1,21 @@
 # Neovim. Its config file, $NVIM_CONFIG, holds the code that starts the plugin
 # manager, and the plugin specs it is given.
 
-# nvim_add_config [file]
-# Adds the feature's nvim.lua to the plugin specs. The file returns plugin
-# specs, in LazyVim's own format.
+# nvim_add_config [file...]
+# Adds the feature's nvim.lua to the plugin specs, or each file named instead.
+# A file returns plugin specs, in LazyVim's own format.
 nvim_add_config() {
+    local name
+
+    for name in "${@:-nvim.lua}"; do
+        nvim_add_spec "$name" || return
+    done
+}
+
+# nvim_add_spec <file>: adds one of the feature's files to the plugin specs.
+nvim_add_spec() {
     local file
-    file=$(feature_file "${1:-nvim.lua}") || return
+    file=$(feature_file "$1") || return
 
     local spec="    dofile(vim.fn.expand(\"$file\")),"
 

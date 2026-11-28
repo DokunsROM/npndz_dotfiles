@@ -146,15 +146,12 @@ set_value qt6ct Appearance/color_scheme_path /a/b.conf
 check "qt6ct, the user's own file: only our two values change" is "$(cat $conf)" '[Fonts]'$'\n''fixed="Sans,9"'$'\n\n''[Appearance]'$'\n''style=Fusion'$'\n''custom_palette=true'$'\n''color_scheme_path=/a/b.conf'$'\n\n''[Interface]'$'\n''x=1'
 
 # a write that fails is not noted
-: > "$RECORD"; mkdir -p ~/.claude; echo 'not json' > ~/.claude/settings.json
-set_value claude theme custom:noctalia 2>/dev/null
-check "claude, a settings file that cannot be read: nothing is noted" is "$(grep -c claude "$RECORD")" 0
-check "claude, a settings file that cannot be read: it is left as it was" is "$(cat ~/.claude/settings.json)" 'not json'
-
-mkdir -p ~/.claude; echo '{"model": "x"}' > ~/.claude/settings.json
-set_value claude theme custom:noctalia
-check "claude: our value is added"                           is "$(value_get_claude theme)" custom:noctalia
-check "claude: the user's other settings stay"               is "$(value_get_claude model)" x
+# A made-up program whose file can never be written.
+value_get_stuck() { :; }
+value_set_stuck() { return 1; }
+: > "$RECORD"
+set_value stuck colour red 2>/dev/null
+check "a write that fails: nothing is noted"                 is "$(grep -c stuck "$RECORD")" 0
 
 echo "The record's own helpers"
 : > "$RECORD"
@@ -222,5 +219,31 @@ check "the hook entry is added once"                         is "$(grep -c first
 check "both commands are queued"                             is "$(wc -l < "$state/first_login")" 2
 check "our template's result path is written with ~"         grep -qx 'output_path = "~/.local/state/npndz_dotfiles/niri/background.kdl"' "$(new_config "$NOCTALIA_CONFIG")"
 check "Noctalia accepts the file"                            noctalia config validate "$(new_config "$NOCTALIA_CONFIG")"
+
+echo "A feature's files are found from the folder its script runs in (specs: A feature is a folder)"
+start_configs
+cd "$here/features/niri"
+check "a file in a features/ folder gets that folder's path" is "$(feature_file niri.kdl)" '~/.local/share/npndz_dotfiles/features/niri/niri.kdl'
+cd "$here/personal/chromium"
+check "so does a file in a folder anywhere else in the repo" is "$(feature_file niri.kdl)" '~/.local/share/npndz_dotfiles/personal/chromium/niri.kdl'
+niri_add_config
+check "and that is the path a helper writes into the config" is "$(cat "$(new_config "$NIRI_CONFIG")")" 'include "~/.local/share/npndz_dotfiles/personal/chromium/niri.kdl"'
+cd "$REPO/personal/chromium"
+check "run from the installed copy, the answer is the same"  is "$(feature_file niri.kdl)" '~/.local/share/npndz_dotfiles/personal/chromium/niri.kdl'
+
+start_configs
+cd "$here/features/screenshots"
+niri_add_config niri.kdl niri.kdl
+check "a helper given several files adds each of them"       is "$(grep -c 'features/screenshots/niri.kdl' "$(new_config "$NIRI_CONFIG")")" 2
+start_configs
+check "and stops at one the feature does not have"           fails niri_add_config niri.kdl no_such_file.kdl
+noctalia_add_config noctalia.toml noctalia.toml
+check "Noctalia's import list takes several too"             is "$(grep -c 'features/screenshots/noctalia.toml' "$(new_config "$NOCTALIA_CONFIG")")" 2
+
+echo "The manifest"
+missing=$(grep -v -E '^[[:space:]]*(#|$)' "$here/manifest" | while read -r folder; do [ -f "$here/$folder/install.sh" ] || echo "$folder"; done)
+check "every line names a folder with an install.sh"          is "$missing" ""
+unlisted=$(cd "$here" && ls -d features/*/ personal/*/ | sed 's|/$||' | grep -v -x -F -f <(grep -v -E '^[[:space:]]*(#|$)' manifest))
+check "every folder with a script is in it, or commented out"  is "$unlisted" ""
 
 summary

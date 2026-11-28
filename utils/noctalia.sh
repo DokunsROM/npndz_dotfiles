@@ -16,12 +16,17 @@
 #       "kenn/keybind-cheatsheet",
 #   ]
 
-# noctalia_add_config [file]: adds the feature's noctalia.toml to the import list.
+# noctalia_add_config [file...]
+# Adds the feature's noctalia.toml to the import list, or each file named
+# instead. Where two files in the list set the same value, the later one wins.
 noctalia_add_config() {
-    local file
-    file=$(feature_file "${1:-noctalia.toml}") || return
+    local name file
 
-    noctalia_list_add include files "$file"
+    for name in "${@:-noctalia.toml}"; do
+        file=$(feature_file "$name") || return
+
+        noctalia_list_add include files "$file" || return
+    done
 }
 
 # noctalia_add_plugin <plugin>: adds a plugin to the list of enabled plugins.

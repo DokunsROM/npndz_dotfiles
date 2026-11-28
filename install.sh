@@ -4,18 +4,18 @@
 # The one command, on a fresh machine:
 #   curl -fsSL https://raw.githubusercontent.com/DokunsROM/npndz_dotfiles/main/install.sh | bash
 #
-# It fetches the repo into ~/.local/share/npndz_dotfiles, asks which extras you
-# want, shows what it is about to do, and waits for a yes. Then it runs the
-# script of every base feature and of every extra you ticked. Running it again
-# updates.
+# It fetches the repo into ~/.local/share/npndz_dotfiles, shows what it is
+# about to do, and waits for a yes. Then it runs the script in every folder
+# the manifest lists. Running it again updates.
 #
 # Three places, each with one owner:
 #   ~/.local/share/npndz_dotfiles/   the repo. An install never writes into it.
 #   ~/.local/state/npndz_dotfiles/   what this installer and our scripts write.
 #   ~/.config/<program>/             yours. Each gets one import line, no more.
 #
-# Little is decided in this file. What gets installed is listed in manifest.sh,
-# and each feature is a folder in features/. Where things live is in paths.sh.
+# Little is decided in this file. What gets installed is listed in manifest,
+# one folder per line, and each folder holds a script named install.sh. Where
+# things live is in paths.sh.
 
 # The two things needed before there is a repo to read anything from: where to
 # fetch it from, and where to. (paths.sh names REPO too, for everything else;
@@ -82,132 +82,26 @@ fi
 cd "$REPO" || exit 1
 
 source paths.sh
-source manifest.sh
 for helper_file in utils/*.sh; do
     source "$helper_file"
 done
 
-# ------------------------------------------------------------------- extras
-
-# choose_extras
-# Shows the extras as a checklist and sets PICKED to the folders of the ticked
-# ones, and PICKED_LABELS to their names. Those ticked at the last install
-# start ticked.
-# Up/Down or j/k move, Space ticks, a ticks all, n clears, Enter accepts.
-choose_extras() {
-    local count=${#EXTRAS[@]}
-    # The row the cursor is on.
-    local at=0
-
-    # 1 until the list has been drawn once.
-    local first=1
-
-    local i key rest mark
-
-    # One entry per extra, in the manifest's order.
-    local -a dir label note on
-
-    for ((i = 0; i < count; i++)); do
-        # An entry reads "folder|label|note".
-        IFS='|' read -r "dir[i]" "label[i]" "note[i]" <<<"${EXTRAS[i]}"
-
-        if grep -qsx "${dir[i]}" "$EXTRAS_PICKED"; then
-            on[i]=1
-        else
-            on[i]=0
-        fi
-    done
-
-    printf '\n\033[1mExtras\033[0m  (Up/Down move, Space ticks, a all, n none, Enter accepts)\n\n'
-
-    # The \033[... pieces below are instructions to the terminal, not text:
-    #   \033[?25l  hide the cursor       \033[?25h  show it again
-    #   \033[1m    bold                  \033[2m    dim       \033[0m  back to normal
-    #   \033[5A    move up 5 lines       \033[K     clear the line
-    printf '\033[?25l'
-
-    # If the script is stopped here (Ctrl+C), the cursor comes back.
-    trap 'printf "\033[?25h"' EXIT
-
-    while :; do
-        # The list is redrawn in place: every time but the first, move back
-        # up to its top first.
-        if [ "$first" -eq 0 ]; then
-            printf '\033[%dA' "$count"
-        fi
-        first=0
-
-        for ((i = 0; i < count; i++)); do
-            mark=' '
-            if [ "${on[i]}" -eq 1 ]; then
-                mark='x'
-            fi
-
-            if [ "$i" -eq "$at" ]; then
-                printf '\r\033[K\033[1m> [%s] %s\033[0m  \033[2m%s\033[0m\n' "$mark" "${label[i]}" "${note[i]}"
-            else
-                printf '\r\033[K  [%s] %s\n' "$mark" "${label[i]}"
-            fi
-        done
-
-        IFS= read -rsn1 key || break
-
-        # An arrow key arrives as three characters: Escape, then "[A" for Up
-        # or "[B" for Down. After an Escape, read the two that follow and join
-        # them on, so the key reads as one thing below.
-        if [ "$key" = $'\e' ]; then
-            rest=''
-            IFS= read -rsn2 -t 0.05 rest || true
-            key+=$rest
-        fi
-
-        case "$key" in
-            # Up, wrapping round to the last row.
-            k|$'\e[A') at=$(( (at + count - 1) % count )) ;;
-            # Down, wrapping round to the first row.
-            j|$'\e[B') at=$(( (at + 1) % count )) ;;
-            ' ') on[at]=$(( 1 - on[at] )) ;;
-            a) for ((i = 0; i < count; i++)); do on[i]=1; done ;;
-            n) for ((i = 0; i < count; i++)); do on[i]=0; done ;;
-            # Enter.
-            '') break ;;
-        esac
-    done
-
-    printf '\033[?25h'
-    trap - EXIT
-
-    PICKED=()
-    PICKED_LABELS=()
-    for ((i = 0; i < count; i++)); do
-        if [ "${on[i]}" -eq 1 ]; then
-            PICKED+=("${dir[i]}")
-            PICKED_LABELS+=("${label[i]}")
-        fi
-    done
-}
+# The folders to install, in the manifest's order. Spaces around a line are
+# dropped; empty lines and lines that start with # are left out, so a folder
+# can be commented out there.
+mapfile -t FEATURES < <(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' manifest | grep -v -E '^(#|$)')
 
 cat <<EOT
 
 npndz_dotfiles
 --------------
-A niri + Noctalia desktop on Fedora. Every machine gets the ${#BASE[@]} base
-features; the extras below are yours to choose.
+A niri + Noctalia desktop on Fedora.
 EOT
-
-choose_extras
 
 printf '\n\033[1mAbout to do\033[0m\n'
 echo "    Install packages, write the config files, and set up the login screen."
 echo "    Your own config files get one import line each; nothing else in them changes."
-echo "    Base features: ${#BASE[@]}"
-
-if [ ${#PICKED[@]} -gt 0 ]; then
-    printf '    Extra: %s\n' "${PICKED_LABELS[@]}"
-else
-    echo "    Extras: none"
-fi
-
+echo "    Folders in the manifest: ${#FEATURES[@]}"
 echo
 
 # Nothing to read (Ctrl+D, or the terminal went away) is not a yes.
@@ -226,12 +120,7 @@ case "${go:-y}" in
         ;;
 esac
 
-# Note the ticked extras, so a later run starts with the same ones ticked.
 mkdir -p "$STATE"
-: > "$EXTRAS_PICKED"
-if [ ${#PICKED[@]} -gt 0 ]; then
-    printf '%s\n' "${PICKED[@]}" > "$EXTRAS_PICKED"
-fi
 
 # ------------------------------------------------------------- config files
 
@@ -252,7 +141,8 @@ touch "$RECORD"
 FAILED=$(mktemp)
 
 # run_feature <folder>
-# Runs a feature's script from its own folder, with the helpers loaded.
+# Runs the script in one of the manifest's folders, from inside that folder,
+# with the helpers loaded.
 # A line that fails is reported and noted, and the script carries on: one
 # failed download should not leave the rest undone.
 run_feature() {
@@ -261,7 +151,12 @@ run_feature() {
     # A shell of its own for this feature, so its "cd" and anything else it
     # sets end with it.
     (
-        cd "features/$1" || exit 1
+        # A line in the manifest that names no folder is reported like any
+        # other failure.
+        if ! cd "$1"; then
+            echo "$1: no such folder; check the manifest" >> "$FAILED"
+            exit 1
+        fi
 
         # The trap runs each time a line of the script fails. What it reports
         # is that line as written in the script, found by its number: when a
@@ -284,9 +179,20 @@ run_feature() {
     )
 }
 
-for feature in "${BASE[@]}" "${PICKED[@]}"; do
+for feature in "${FEATURES[@]}"; do
     run_feature "$feature"
 done
+
+# Files of ours that sit outside the home folder are built like every config
+# and put in place now, with sudo. Before the swap: the policies step compares
+# what the last install built with what this one did.
+if ! finish_policies; then
+    echo "a browser's policy file could not be written" >> "$FAILED"
+fi
+
+if ! finish_greeter; then
+    echo "the login screen's settings could not be written" >> "$FAILED"
+fi
 
 finish_configs
 

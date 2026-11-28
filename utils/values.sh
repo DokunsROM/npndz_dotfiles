@@ -1,5 +1,5 @@
-# Programs that cannot import: qt6ct and Claude Code. The few settings we need
-# are written straight into the program's own file, one value at a time, and
+# Programs that cannot import, such as qt6ct. The few settings we need are
+# written straight into the program's own file, one value at a time, and
 # each is noted in the record so a change of the user's is never overwritten.
 #
 # A line in the record looks like this:
@@ -10,8 +10,8 @@
 # - A record, and the file still holds what we set: it may be updated.
 # - A record, and the file holds something else: the user changed it. Left alone.
 #
-# How to read and write a program's file is in the two functions named after
-# it below: value_get_<program> and value_set_<program>.
+# How to read and write a program's file is in two functions named after it:
+# value_get_<program> and value_set_<program>. qt6ct's are below.
 set_value() {
     local program=$1
     local setting=$2
@@ -19,7 +19,7 @@ set_value() {
 
     # Three arguments, and a program we know how to write for.
     if [ $# -ne 3 ] || ! declare -F "value_set_$program" >/dev/null; then
-        echo "    usage: set_value qt6ct|claude <setting> <value>" >&2
+        echo "    usage: set_value <program> <setting> <value>, for a program that has a value_set_<program> function" >&2
         return 1
     fi
 
@@ -110,31 +110,4 @@ value_set_qt6ct() {
     ' "$file") || return
 
     printf '%s\n' "$rest" > "$file"
-}
-
-# -------------------------------------------------------------- Claude Code
-# $CLAUDE_USER is a JSON file. A setting is a top-level key, and its value a
-# piece of text.
-
-# value_get_claude <key>: prints the value the file holds, or nothing.
-value_get_claude() {
-    python3 -c '
-import json, sys
-path, key = sys.argv[1:]
-print(json.load(open(path)).get(key, ""))
-' "$CLAUDE_USER" "$1" 2>/dev/null
-}
-
-# value_set_claude <key> <value>
-# Sets one value and keeps every other setting in the file.
-value_set_claude() {
-    mkdir -p "$(dirname "$CLAUDE_USER")"
-
-    python3 - "$CLAUDE_USER" "$1" "$2" <<'PY'
-import json, os, sys
-path, key, value = sys.argv[1:]
-settings = json.load(open(path)) if os.path.exists(path) else {}
-settings[key] = value
-json.dump(settings, open(path, "w"), indent=2)
-PY
 }

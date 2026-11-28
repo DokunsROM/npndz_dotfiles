@@ -1,0 +1,6 @@
+# A 12-hour clock, and the date written out. The default date format is the
+# weekday followed by the region's own date. In some regions that date already
+# starts with the weekday, so the default shows it twice.
+[clock]
+time_format = "{:%-I:%M %p}"
+date_format = "%A, %d %B %Y"

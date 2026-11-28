@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """Runs the installer in a terminal of its own and answers its questions.
 
-drive.py <keys for the checklist> <command>...
-The keys are typed into the extras checklist (for example "a" ticks all), then
-Enter accepts it and Enter again answers "Proceed?".
+drive.py <command>...
+Enter answers "Proceed?".
 """
 import os, pty, select, sys, time
 
-keys, command = sys.argv[1], sys.argv[2:]
+command = sys.argv[1:]
 pid, fd = pty.fork()
 if pid == 0:
     os.execvp(command[0], command)
 seen, sent = b"", 0
-steps = [(b"Enter accepts", keys.encode() + b"\r"), (b"Proceed?", b"\r")]
+steps = [(b"Proceed?", b"\r")]
 while True:
     try:
         ready, _, _ = select.select([fd], [], [], 600)

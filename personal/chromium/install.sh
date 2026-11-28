@@ -1,6 +1,6 @@
 niri_add_config
 sudo mkdir -p /etc/chromium/policies/recommended
-sudo ln -sf "$REPO/features/chromium/search.json" /etc/chromium/policies/recommended/npndz_search.json
+sudo ln -sf "$PWD/search.json" /etc/chromium/policies/recommended/npndz_search.json
 noctalia_add_theme_template community chromium-based
 sudo dnf install -y chromium
 mkdir -p ~/.local/bin

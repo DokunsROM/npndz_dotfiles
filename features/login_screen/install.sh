@@ -1,9 +1,6 @@
 noctalia_add_config
 sudo dnf install -y noctalia-greeter
-
-# The login screen runs as a system user that cannot see the home folder, so
-# this one config is copied to where it can read it.
-sudo install -o greetd -g greetd -m 644 greeter.toml /var/lib/noctalia-greeter/greeter.toml
+greeter_add_config
 
 # What greetd starts: the Noctalia greeter, with niri as the session.
 sudo sed -i 's|^command = .*|command = "/usr/bin/noctalia-greeter-session -- --session Niri"|' /etc/greetd/config.toml

@@ -1,0 +1,36 @@
+# What the setup installs, in this order. One folder per line.
+# A line that is taken out, or commented out with #, is not installed.
+features/terra_repo
+features/font
+features/niri
+features/noctalia
+features/theme
+features/login_screen
+features/displays
+features/screenshots
+features/default_apps
+features/screen_recorder
+features/keybind_cheatsheet
+features/colour_picker
+features/gtk_apps
+features/qt_apps
+features/kitty
+features/shell
+features/fastfetch
+features/btop
+features/node
+features/neovim
+features/lazygit
+features/firefox
+features/amd_video
+features/update_downloads
+features/keyring_unlock
+personal/chromium
+personal/bitwarden
+personal/protonvpn
+personal/tailscale
+personal/claude_code
+personal/vue_devtools
+personal/joplin
+personal/login_screen
+personal/noctalia

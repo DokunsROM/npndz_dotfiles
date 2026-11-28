@@ -1,5 +1,5 @@
 # Where things live. Every path the installer and the helpers use is named
-# here, once. manifest.sh says what gets installed; this says where.
+# here, once. manifest says what gets installed; this says where.
 #
 # Two things are not here, because they are needed before this file can be
 # read: the repo's address and where it is fetched to. Those are at the top of
@@ -13,9 +13,6 @@ STATE=~/.local/state/npndz_dotfiles
 
 # What the installer has done to files it does not own.
 RECORD=$STATE/record
-
-# The extras ticked at the last install.
-EXTRAS_PICKED=$STATE/extras
 
 # Commands waiting for the first login.
 FIRST_LOGIN=$STATE/first_login
@@ -41,10 +38,22 @@ BASH_USER=~/.bashrc
 NVIM_CONFIG=$STATE/nvim/config.lua
 NVIM_USER=~/.config/nvim/init.lua
 
-# The files in _CONFIG above. Every install rebuilds each of them from empty,
+# The login screen cannot import. Its settings are joined into one file of
+# ours, and that file is copied to where the login screen reads it at the end.
+GREETER_CONFIG=$STATE/greeter/config.toml
+GREETER_SYSTEM=/var/lib/noctalia-greeter/greeter.toml
+
+# The browsers read their policies from files under /etc. Each browser's
+# entries are built in a file of ours and put into the system's at the end.
+FIREFOX_CONFIG=$STATE/firefox/policy.json
+FIREFOX_SYSTEM=/etc/firefox/policies/policies.json
+
+CHROMIUM_CONFIG=$STATE/chromium/policy.json
+CHROMIUM_SYSTEM=/etc/chromium/policies/managed/npndz.json
+
+# The files named _CONFIG above. Every install rebuilds each of them from empty,
 # beside the one in use, and swaps it in at the end: see utils/configs.sh.
-CONFIGS=("$NIRI_CONFIG" "$NOCTALIA_CONFIG" "$KITTY_CONFIG" "$BASH_CONFIG" "$NVIM_CONFIG")
+CONFIGS=("$NIRI_CONFIG" "$NOCTALIA_CONFIG" "$KITTY_CONFIG" "$BASH_CONFIG" "$NVIM_CONFIG" "$GREETER_CONFIG" "$FIREFOX_CONFIG" "$CHROMIUM_CONFIG")
 
 # Programs that cannot import: single values are set in the program's own file.
 QT6CT_USER=~/.config/qt6ct/qt6ct.conf
-CLAUDE_USER=~/.claude/settings.json

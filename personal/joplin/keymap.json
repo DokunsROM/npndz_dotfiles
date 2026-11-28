@@ -1,0 +1,8 @@
+[
+	{ "keys": ["DOWN", "j"], "type": "function", "command": "move_down" },
+	{ "keys": ["UP", "k"], "type": "function", "command": "move_up" },
+	{ "keys": ["TAB", "l"], "type": "function", "command": "focus_next" },
+	{ "keys": ["SHIFT_TAB", "h"], "type": "function", "command": "focus_previous" },
+	{ "keys": ["PAGE_DOWN", "CTRL_J"], "type": "function", "command": "page_down" },
+	{ "keys": ["PAGE_UP", "CTRL_K"], "type": "function", "command": "page_up" }
+]

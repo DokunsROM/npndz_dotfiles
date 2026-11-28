@@ -1,12 +1,16 @@
 # bash. Its config file, $BASH_CONFIG, holds lines that source the features'
 # files. Paths are written with $HOME, for bash to fill in when it reads them.
 
-# bash_add_config [file]: adds a line that sources the feature's bash.sh.
+# bash_add_config [file...]
+# Adds a line that sources the feature's bash.sh, or each file named instead.
 bash_add_config() {
-    local file
-    file=$(feature_file "${1:-bash.sh}" '$HOME') || return
+    local name file
 
-    echo ". \"$file\"" >> "$(new_config "$BASH_CONFIG")"
+    for name in "${@:-bash.sh}"; do
+        file=$(feature_file "$name" '$HOME') || return
+
+        echo ". \"$file\"" >> "$(new_config "$BASH_CONFIG")"
+    done
 }
 
 # bash_add_import: adds the one import to the end of the user's ~/.bashrc.

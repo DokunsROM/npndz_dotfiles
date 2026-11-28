@@ -1,13 +1,15 @@
 # niri. Its config file, $NIRI_CONFIG, holds include lines only.
 
-# niri_add_config [file]
-# Adds an include of the feature's niri.kdl. A feature with a second niri file
-# names it.
+# niri_add_config [file...]
+# Adds an include of the feature's niri.kdl, or of each file named instead.
 niri_add_config() {
-    local file
-    file=$(feature_file "${1:-niri.kdl}") || return
+    local name file
 
-    echo "include \"$file\"" >> "$(new_config "$NIRI_CONFIG")"
+    for name in "${@:-niri.kdl}"; do
+        file=$(feature_file "$name") || return
+
+        echo "include \"$file\"" >> "$(new_config "$NIRI_CONFIG")"
+    done
 }
 
 # niri_add_import

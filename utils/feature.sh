@@ -3,10 +3,10 @@
 
 # home_as <text> <path>
 # Prints a path with the home folder at its start written as <text>. A config
-# file must not hold "/home/neil", and each program has its own way to write
+# file must not hold "/home/sam", and each program has its own way to write
 # "the home folder":
-#   home_as '~' /home/neil/.config/niri/config.kdl   ->  ~/.config/niri/config.kdl
-#   home_as '$HOME' /home/neil/.bashrc               ->  $HOME/.bashrc
+#   home_as '~' /home/sam/.config/niri/config.kdl   ->  ~/.config/niri/config.kdl
+#   home_as '$HOME' /home/sam/.bashrc               ->  $HOME/.bashrc
 home_as() {
     echo "${2/#$HOME/$1}"
 }
@@ -18,13 +18,25 @@ home_as() {
 #   ~/.local/share/npndz_dotfiles/features/kitty/niri.kdl
 # Fails if the feature has no such file.
 feature_file() {
-    # The feature's name is the last part of the folder its script runs from.
-    local feature=${PWD##*/}
+    # The feature's folder as the manifest names it, "features/kitty". It is
+    # worked out from where the script runs, so a folder can be anywhere in
+    # the repo.
+    local folder
+
+    if [ "${PWD#"$REPO"/}" != "$PWD" ]; then
+        # Run by the installer, the script is in a folder below $REPO, and
+        # what follows $REPO in its path is the answer.
+        folder=${PWD#"$REPO"/}
+    else
+        # Anywhere else (a test in a working copy that $REPO is only a link
+        # to), compare the two places with their links followed.
+        folder=$(realpath --relative-to="$(readlink -f "$REPO")" "$PWD") || return
+    fi
 
     if [ ! -e "$1" ]; then
-        echo "    $feature has no file named $1" >&2
+        echo "    $folder has no file named $1" >&2
         return 1
     fi
 
-    home_as "${2:-~}" "$REPO/features/$feature/$1"
+    home_as "${2:-~}" "$REPO/$folder/$1"
 }

@@ -8,5 +8,7 @@ if ! command -v claude >/dev/null; then
     curl -fsSL -o /tmp/claude_install.sh https://claude.ai/install.sh
     bash /tmp/claude_install.sh
 fi
-set_value claude theme "custom:noctalia"
-tell_user "Claude Code: run claude and sign in."
+
+# The theme is not set here: Claude Code asks for it at its first start, and
+# Noctalia's is in that list.
+tell_user "Claude Code: run claude, choose the Noctalia theme, and sign in."
