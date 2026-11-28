@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Keeps two things in step with the displays, for as long as niri runs.
+
+1. Display settings survive a restart.
+   The Displays plugin (and `niri msg output`) change a display's mode, scale,
+   rotation or position only until niri restarts: niri reads those from its
+   config, and nothing writes them there. This script writes each connected
+   display's current settings to ~/.local/state/npndz_dotfiles/niri/displays.kdl,
+   which this feature's niri.kdl includes, whenever they change. So what you
+   set in the plugin is what you get at the next login.
+   - A display that is unplugged keeps its saved settings for next time.
+   - A display that is switched off is not saved as off, so a setup can never
+     come back with every screen dark.
+   - To override a saved value by hand, put an output block in your own
+     ~/.config/niri/config.kdl, below the import; it is read after this file.
+
+2. The taskbar fits its bar.
+   Noctalia's taskbar widget takes a fixed pixel limit, and the right value
+   depends on the display's resolution divided by its scale. This sets it to
+   15/16 of the narrowest display's width.
+
+niri has no "display changed" event, but such a change always resizes windows
+or moves workspaces, and those are announced. So this waits on niri's event
+stream and looks at the displays after those events, and once a minute besides
+(a change on an empty desktop announces nothing). Looking costs one
+`niri msg outputs` call; nothing is written unless something differs.
+
+Usage:
+  display_watch          run until niri exits (niri starts it)
+  display_watch --save   save the displays once and exit
+"""
+import json
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+
+DISPLAYS = os.path.expanduser("~/.local/state/npndz_dotfiles/niri/displays.kdl")
+HEADER = """\
+// Display settings, saved automatically from niri's current state by
+// npndz_dotfiles' display_watch. Change displays in the Displays plugin, not
+// here: this file is rewritten when they change. To override a value by hand,
+// put an output block in ~/.config/niri/config.kdl, below the import.
+"""
+TRANSFORMS = {
+    "Normal": "normal", "90": "90", "180": "180", "270": "270",
+    "Flipped": "flipped", "Flipped90": "flipped-90",
+    "Flipped180": "flipped-180", "Flipped270": "flipped-270",
+}
+BLOCK = re.compile(r'^output "([^"]+)" \{\n.*?^\}\n', re.S | re.M)
+
+
+def outputs():
+    try:
+        out = subprocess.run(["niri", "msg", "-j", "outputs"], capture_output=True,
+                             text=True, timeout=10)
+        return json.loads(out.stdout) if out.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def block(name, o):
+    """The output block for a display that is on, or None."""
+    logical, mode_index = o.get("logical"), o.get("current_mode")
+    if not logical or mode_index is None:
+        return None
+    lines = [f'output "{name}" {{']
+    m = o["modes"][mode_index]
+    # The display's own preferred mode is what niri picks anyway; leaving it
+    # out lets niri keep following it (a VM window being resized, say).
+    if not o.get("is_custom_mode") and not m.get("is_preferred"):
+        lines.append(f'    mode "{m["width"]}x{m["height"]}@{m["refresh_rate"] / 1000:.3f}"')
+    lines.append(f'    scale {logical["scale"]:g}')
+    lines.append(f'    transform "{TRANSFORMS.get(logical.get("transform"), "normal")}"')
+    lines.append(f'    position x={logical["x"]} y={logical["y"]}')
+    if o.get("vrr_enabled"):
+        lines.append("    variable-refresh-rate")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def save_displays(outs):
+    try:
+        old = open(DISPLAYS).read()
+    except OSError:
+        old = ""
+    saved = {m.group(1): m.group(0) for m in BLOCK.finditer(old)}
+    for name, o in outs.items():
+        b = block(name, o)
+        if b:
+            saved[name] = b
+    new = HEADER + "".join("\n" + saved[n] for n in sorted(saved))
+    if new == old:
+        return
+    tmp = DISPLAYS + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(new)
+    os.replace(tmp, DISPLAYS)       # niri never sees a half-written file
+
+
+taskbar_last = None
+
+
+def fit_taskbar(outs):
+    global taskbar_last
+    widths = [o["logical"]["width"] for o in outs.values() if o.get("logical")]
+    if not widths:
+        return
+    want = min(widths) * 15 // 16
+    if want == taskbar_last:
+        return
+    # Fails while Noctalia is still starting; the next look tries again.
+    r = subprocess.run(["noctalia", "msg", "config-set", "widget.taskbar.taskbar_max_width", str(want)],
+                       capture_output=True)
+    if r.returncode == 0:
+        taskbar_last = want
+
+
+def look():
+    outs = outputs()
+    if outs:
+        save_displays(outs)
+        fit_taskbar(outs)
+    return outs is not None
+
+
+def main():
+    if "--save" in sys.argv[1:]:
+        outs = outputs()
+        if outs:
+            save_displays(outs)
+        return 0 if outs else 1
+
+    global taskbar_last
+    try:
+        r = subprocess.run(["noctalia", "msg", "config-get", "widget.taskbar.taskbar_max_width"],
+                           capture_output=True, text=True, timeout=10)
+        taskbar_last = int(r.stdout.strip()) if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        taskbar_last = None
+
+    # Noctalia starts alongside this: keep trying the taskbar for a minute.
+    for _ in range(30):
+        if look() and taskbar_last is not None:
+            break
+        time.sleep(2)
+
+    while True:
+        stream = subprocess.Popen(["niri", "msg", "-j", "event-stream"], stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL)
+        fd = stream.stdout.fileno()
+        buf = b""
+        while True:
+            ready, _, _ = select.select([fd], [], [], 60)
+            if ready:
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    break               # the stream ended: niri is restarting or gone
+                buf += chunk
+                *lines, buf = buf.split(b"\n")
+                if not any(k in line for line in lines
+                           for k in (b"WindowLayoutsChanged", b"WorkspacesChanged", b"ConfigLoaded")):
+                    continue
+                # A change sends a burst of events; let it finish before looking.
+                while select.select([fd], [], [], 0.4)[0]:
+                    if not os.read(fd, 65536):
+                        break
+                buf = b""
+            look()
+        stream.wait()
+        if not look():
+            return 0                    # niri is gone
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

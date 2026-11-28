@@ -1,0 +1,11 @@
+// The key that opens the Displays panel.
+binds {
+    // #"Apps and Panels"
+    Mod+P hotkey-overlay-title="Displays" { spawn "noctalia" "msg" "panel-toggle" "raycursive/niri-displays:panel"; }
+}
+
+// Saves what you set in the panel, so it is still there after a restart.
+spawn-at-startup "~/.local/share/npndz_dotfiles/features/displays/display_watch"
+
+// What it saved. The file is created, empty, when this feature is installed.
+include "~/.local/state/npndz_dotfiles/niri/displays.kdl"
