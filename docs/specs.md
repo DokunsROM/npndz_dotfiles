@@ -78,6 +78,7 @@ Checked on 2026-11-27: niri, Noctalia, kitty, git and Neovim's plugin loader can
 ~/.local/share/npndz_dotfiles/
   install.sh          the one command: fetches the repo, then runs the features
   manifest.sh         two lists: the base features, and the extras
+  paths.sh            where things live: every path the installer and helpers use, named once
   features/           one folder per feature
   utils/              the shared helpers the feature scripts call, one file per program
   tests/              checks that run on a working machine without sudo (added at the build; see Open, 8)
@@ -85,6 +86,7 @@ Checked on 2026-11-27: niri, Noctalia, kitty, git and Neovim's plugin loader can
 ```
 
 - **`manifest.sh` holds two lists.** `BASE` names the features every machine gets, in the order they run. `EXTRAS` names the optional ones, each with the label and one-line description the checklist shows.
+- **`paths.sh` says where things live** (code review, 2026-11-28). It is the one place to look up or change a path: the repo and state folders (`REPO`, `STATE`), the installer's own files (`RECORD`, `EXTRAS_PICKED`, `FIRST_LOGIN`, `NEXT_STEPS`), and for each program a pair: `NIRI_CONFIG`, the file we write, and `NIRI_USER`, the user's file that imports it. A value earns its place there if it might one day change, or if it helps to see it there instead of digging through code. How each program writes its import line is not there; that differs per program and stays in its helper. Feature scripts write `"$STATE/…"` and `"$REPO/…"` for the two folders. Config files (`.kdl`, `.toml`, `.lua`) cannot read it and spell the folders out; a test says so if the two ever disagree. The repo's address and `REPO` are also at the top of `install.sh`, which needs them before there is a repo to read `paths.sh` from.
 - **The base runs in the order written,** so the order is a visible choice in one place. A feature does not have to say what must run before it.
 - **Adding a feature is two steps:** add its folder, and add its name to a list in the manifest.
 - **Names use underscores,** as the project's own name does: `screen_recorder/`, `screenshot_window`, `Ayu_Mirage.json`. No hyphens and no spaces in the names of folders and files that are ours.
@@ -96,7 +98,7 @@ Checked on 2026-11-27: niri, Noctalia, kitty, git and Neovim's plugin loader can
 Everything the setup installs is a feature, and every feature is built the same way, whether it is in the base or is an extra.
 
 - **A feature is one folder in the repo.** It holds a script, the feature's config files, and whatever else it needs. A feature that touches several programs keeps its part for each of them in its own folder: the screen recorder's folder has its Noctalia settings and its niri keybind.
-- **A script runs from its own folder,** so it names its own files plainly: `niri.kdl`, `./sync_palette`. Where a full path is needed, as for the target of a link, it is written out.
+- **A script runs from its own folder,** so it names its own files plainly: `niri.kdl`, `./sync_palette`. Where a full path is needed, as for the target of a link, it is written with `$REPO` or `$STATE` from `paths.sh`.
 - **The script installs and registers.** It installs the packages the feature needs, and registers each config file with the program it belongs to.
 - **Every script follows one sequence** (2026-11-28), so any of them can be read the same way. A script skips the parts it has no use for.
   1. Put in place any file under `~/.local/state/npndz_dotfiles/` that something will load: created empty.
@@ -137,6 +139,7 @@ once    chromium  default_browser
 ```
 
 - **`import`:** we added the import to that file. **`value`:** we set that value in a program that cannot import. **`once`:** we did that one-time thing.
+- Only four small helpers in `utils/record.sh` know this layout (`recorded`, `record_add`, `record_value`, `record_forget`); everything else asks them (code review, 2026-11-28).
 
 When a feature adds its program's import to the user's own config:
 

@@ -5,14 +5,10 @@
 # lazygit_add_config [file]: makes lazygit read the feature's lazygit.yml
 # before the user's own config.
 lazygit_add_config() {
-    local file
-    file=$(feature_file "${1:-lazygit.yml}") || return
-
     # Ours first, then the user's. $HOME is written as text, for bash to fill in.
-    # (Single quotes keep $HOME as text; ${file/#\~/...} puts it in place of the ~.)
-    local home='$HOME'
-    local ours=${file/#\~/$home}
+    local ours
+    ours=$(feature_file "${1:-lazygit.yml}" '$HOME') || return
     local users='$HOME/.config/lazygit/config.yml'
 
-    echo "export LG_CONFIG_FILE=\"$ours,$users\"" >> ~/.local/state/npndz_dotfiles/bash/config.sh
+    echo "export LG_CONFIG_FILE=\"$ours,$users\"" >> "$BASH_CONFIG"
 }

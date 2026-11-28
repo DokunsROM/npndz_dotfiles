@@ -1,7 +1,7 @@
-# Noctalia. Its config file is ~/.local/state/npndz_dotfiles/noctalia/config.toml.
-# It holds the list of the features' files, and three more lists: the enabled
-# plugins, and the built-in and community theme templates. Noctalia replaces a
-# list instead of adding to it, so each list is kept whole in this one file.
+# Noctalia. Its config file, $NOCTALIA_CONFIG, holds the list of the features'
+# files, and three more lists: the enabled plugins, and the built-in and
+# community theme templates. Noctalia replaces a list instead of adding to it,
+# so each list is kept whole in this one file.
 #
 # The file is made of tables, each starting with a [header] line, with an
 # empty line between them:
@@ -15,8 +15,6 @@
 #   enabled = [
 #       "kenn/keybind-cheatsheet",
 #   ]
-
-NOCTALIA_CONFIG=~/.local/state/npndz_dotfiles/noctalia/config.toml
 
 # noctalia_add_config [file]: adds the feature's noctalia.toml to the import list.
 noctalia_add_config() {
@@ -53,7 +51,8 @@ noctalia_add_custom_theme_template() {
 
     # The script names the result with ~, which the shell has already turned
     # into the full home path. Write it back as ~.
-    local output=${2/#$HOME/\~}
+    local output
+    output=$(home_as '~' "$2")
 
     noctalia_table_add "$table" "input_path  = \"$file\""
     noctalia_table_add "$table" "output_path = \"$output\""
@@ -66,8 +65,10 @@ noctalia_add_custom_theme_template() {
 # noctalia_add_import: adds the one import to the user's own config, in its
 # [include] list.
 noctalia_add_import() {
-    local ours='~/.local/state/npndz_dotfiles/noctalia/config.toml'
-    local file=~/.config/noctalia/config.toml
+    # Noctalia reads ~ in an include.
+    local ours
+    ours=$(home_as '~' "$NOCTALIA_CONFIG")
+    local file=$NOCTALIA_USER
 
     # In a list our path may share its line with others, so look for the path
     # itself before asking import_wanted, which compares whole lines.
@@ -84,7 +85,7 @@ noctalia_add_import() {
         return 0
     fi
 
-    import_wanted noctalia '~/.config/noctalia/config.toml' "files = [ \"$ours\" ]" || return 0
+    import_wanted noctalia "$file" "files = [ \"$ours\" ]" || return 0
 
     # The lines of the user's [include] table, if they have one: from its
     # header to the next [header].
@@ -114,7 +115,7 @@ noctalia_add_import() {
         printf '[include]\nfiles = [ "%s" ]\n' "$ours" >> "$file" || return
     fi
 
-    import_done noctalia '~/.config/noctalia/config.toml'
+    import_done noctalia "$file"
 }
 
 # ---------------------------------------------------------------------------

@@ -13,7 +13,7 @@ chmod +x ~/.local/bin/bw
 # (command -v succeeds when a command of that name exists.)
 if command -v chromium-browser >/dev/null; then
     sudo mkdir -p /etc/chromium/policies/managed
-    sudo ln -sf ~/.local/share/npndz_dotfiles/features/bitwarden/chromium_policy.json /etc/chromium/policies/managed/npndz_bitwarden.json
+    sudo ln -sf "$REPO/features/bitwarden/chromium_policy.json" /etc/chromium/policies/managed/npndz_bitwarden.json
 else
     firefox_add_policy firefox_policy.json
 fi

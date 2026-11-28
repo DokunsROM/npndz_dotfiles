@@ -17,20 +17,13 @@ set_value() {
     local setting=$2
     local value=$3
 
-    # What the file holds now. "value_get_$program" becomes, for qt6ct, a call
-    # to value_get_qt6ct.
-    local now
-    now=$("value_get_$program" "$setting")
-
-    # "value  qt6ct  Appearance/custom_palette " at the start of a line: we
-    # have set this before.
-    local line="^value  *$program  *$setting "
-
-    if grep -q "$line" "$RECORD"; then
-        # What we set it to then: the record's line with its first three
-        # words taken off.
-        local noted
-        noted=$(grep "$line" "$RECORD" | sed "s|$line *||")
+    if recorded value "$program" "$setting"; then
+        # We have set this before. What does the file hold now, and what did
+        # we set it to then? "value_get_$program" becomes, for qt6ct, a call
+        # to value_get_qt6ct.
+        local now noted
+        now=$("value_get_$program" "$setting")
+        noted=$(record_value "$program" "$setting")
 
         # The file holds something else: the user changed it. Leave it alone.
         if [ "$now" != "$noted" ]; then
@@ -38,19 +31,18 @@ set_value() {
         fi
 
         # Still ours: take the old line out of the record, a new one follows.
-        sed -i "\|$line|d" "$RECORD"
+        record_forget value "$program" "$setting"
     fi
 
     # If the write fails, stop here: noting it would make the next install
     # believe the value was set and then changed by the user.
     "value_set_$program" "$setting" "$value" || return
 
-    # %-8s pads the program's name so the columns line up.
-    printf 'value   %-8s  %s  %s\n' "$program" "$setting" "$value" >> "$RECORD"
+    record_add value "$program" "$setting  $value"
 }
 
 # ------------------------------------------------------------------- qt6ct
-# ~/.config/qt6ct/qt6ct.conf is an INI file:
+# $QT6CT_USER is an INI file:
 #
 #   [Appearance]
 #   custom_palette=true
@@ -66,15 +58,15 @@ value_get_qt6ct() {
 
         # A line in our section that starts with "key=": print what follows.
         inside && index($0, key "=") == 1 { print substr($0, length(key) + 2) }
-    ' ~/.config/qt6ct/qt6ct.conf 2>/dev/null
+    ' "$QT6CT_USER" 2>/dev/null
 }
 
 # value_set_qt6ct <Section/key> <value>
 # Sets one value and leaves every other line of the file as it is.
 value_set_qt6ct() {
-    local file=~/.config/qt6ct/qt6ct.conf
+    local file=$QT6CT_USER
 
-    mkdir -p ~/.config/qt6ct
+    mkdir -p "$(dirname "$file")"
     touch "$file"
 
     # (Held in a variable first: writing straight to the file would empty it
@@ -125,7 +117,7 @@ value_set_qt6ct() {
 }
 
 # -------------------------------------------------------------- Claude Code
-# ~/.claude/settings.json is a JSON file. A setting is a top-level key, and
+# $CLAUDE_USER is a JSON file. A setting is a top-level key, and
 # its value a piece of text. Python reads and writes JSON safely.
 
 # value_get_claude <key>: prints the value the file holds, or nothing.
@@ -134,16 +126,16 @@ value_get_claude() {
 import json, sys
 path, key = sys.argv[1:]
 print(json.load(open(path)).get(key, ""))
-' ~/.claude/settings.json "$1" 2>/dev/null
+' "$CLAUDE_USER" "$1" 2>/dev/null
 }
 
 # value_set_claude <key> <value>
 # Sets one value and keeps every other setting in the file.
 value_set_claude() {
-    mkdir -p ~/.claude
+    mkdir -p "$(dirname "$CLAUDE_USER")"
 
     # "python3 -" runs the script that follows, up to the line that says PY.
-    python3 - ~/.claude/settings.json "$1" "$2" <<'PY'
+    python3 - "$CLAUDE_USER" "$1" "$2" <<'PY'
 import json, os, sys
 path, key, value = sys.argv[1:]
 settings = json.load(open(path)) if os.path.exists(path) else {}

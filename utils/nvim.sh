@@ -1,12 +1,10 @@
-# Neovim. Its config file is ~/.local/state/npndz_dotfiles/nvim/config.lua:
-# the code that starts the plugin manager, and the plugin specs it is given.
+# Neovim. Its config file, $NVIM_CONFIG, holds the code that starts the plugin
+# manager, and the plugin specs it is given.
 
 # nvim_add_config [file]
 # Adds the feature's nvim.lua to the plugin specs. The file returns plugin
 # specs, in LazyVim's own format.
 nvim_add_config() {
-    local config=~/.local/state/npndz_dotfiles/nvim/config.lua
-
     local file
     file=$(feature_file "${1:-nvim.lua}") || return
 
@@ -15,9 +13,13 @@ nvim_add_config() {
 
     # The first spec to arrive finds the file empty and writes it whole.
     # (-s: the file exists and is not empty.)
-    if [ ! -s "$config" ]; then
-        cat > "$config" <<'LUA'
-dofile(vim.fn.expand("~/.local/share/npndz_dotfiles/features/neovim/bootstrap.lua"))
+    # (The Lua below is written out as it is, except for $bootstrap.)
+    if [ ! -s "$NVIM_CONFIG" ]; then
+        local bootstrap
+        bootstrap="$(home_as '~' "$REPO")/features/neovim/bootstrap.lua"
+
+        cat > "$NVIM_CONFIG" <<LUA
+dofile(vim.fn.expand("$bootstrap"))
 
 require("lazy").setup({
   spec = {
@@ -40,9 +42,9 @@ LUA
     rest=$(awk -v spec="$spec" '
         /-- The user.s own, last/ { print spec }
         { print }
-    ' "$config") || return
+    ' "$NVIM_CONFIG") || return
 
-    printf '%s\n' "$rest" > "$config"
+    printf '%s\n' "$rest" > "$NVIM_CONFIG"
 }
 
 # nvim_add_import: adds the one import to the user's own init.lua.
@@ -50,25 +52,26 @@ LUA
 # their own, it is left alone, because two plugin-manager setups in one config
 # conflict. They are told so at the end of the install.
 nvim_add_import() {
-    local line='dofile(vim.fn.expand("~/.local/state/npndz_dotfiles/nvim/config.lua"))'
-    local init=~/.config/nvim/init.lua
+    local line="dofile(vim.fn.expand(\"$(home_as '~' "$NVIM_CONFIG")\"))"
+    local init=$NVIM_USER
 
     # An init.vim is a config of their own too, and Neovim refuses to start
     # cleanly with both an init.vim and an init.lua.
-    if [ -e ~/.config/nvim/init.vim ]; then
+    # (${init%/*} is the folder init.lua is in.)
+    if [ -e "${init%/*}/init.vim" ]; then
         tell_user "Neovim: you already have your own ~/.config/nvim/init.vim, so it was left alone and the LazyVim preset is not loaded."
         return 0
     fi
 
     # "Their own" init.lua means: the file is there, it does not have our line,
     # and the record does not say we ever added it.
-    if [ -e "$init" ] && ! grep -qxF -- "$line" "$init" && ! grep -q '^import  *nvim ' "$RECORD"; then
+    if [ -e "$init" ] && ! grep -qxF -- "$line" "$init" && ! recorded import nvim; then
         tell_user "Neovim: you already have your own ~/.config/nvim/init.lua, so it was left alone and the LazyVim preset is not loaded. To load it, add this line to that file: $line"
         return 0
     fi
 
-    import_wanted nvim '~/.config/nvim/init.lua' "$line" || return 0
+    import_wanted nvim "$init" "$line" || return 0
 
     add_first_line "$init" "$line" || return
-    import_done nvim '~/.config/nvim/init.lua'
+    import_done nvim "$init"
 }

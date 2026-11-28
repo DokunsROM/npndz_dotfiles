@@ -14,6 +14,7 @@ here=$1
 export HOME=$(mktemp -d)
 mkdir -p ~/.local/share && ln -s "$here" ~/.local/share/npndz_dotfiles
 sudo() { "$@"; }
+source "$here/paths.sh"
 for helpers in "$here"/utils/*.sh; do source "$helpers"; done
 passed=0 failed=0
 check() { local what=$1; shift; if "$@" >/dev/null 2>&1; then passed=$((passed + 1)); else failed=$((failed + 1)); echo "FAILED: $what"; fi; }

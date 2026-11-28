@@ -1,7 +1,9 @@
 #!/bin/bash
 # The last part of the install: commands that need the desktop running.
 # Noctalia runs this when it has started. It runs once, then tidies up after itself.
-state=~/.local/state/npndz_dotfiles
+
+# Where things live: $FIRST_LOGIN and $NOCTALIA_CONFIG come from here.
+source ~/.local/share/npndz_dotfiles/paths.sh
 noctalia=~/.local/state/noctalia
 
 # Noctalia runs this the moment it starts, so this hands the work to a copy of
@@ -16,7 +18,9 @@ fi
 # to it during that time holds it up long enough for the template download to
 # fail. So nothing is sent yet: this watches its folders until every enabled
 # plugin and the templates are there, for two minutes at most.
-plugins=$(grep -c '^    "[a-z0-9_-]*/[a-z0-9_-]*",$' "$state/noctalia/config.toml")
+# (The grep counts lines like '    "kenn/keybind-cheatsheet",' in our Noctalia
+# config: only a plugin's entry has the form name/name.)
+plugins=$(grep -c '^    "[a-z0-9_-]*/[a-z0-9_-]*",$' "$NOCTALIA_CONFIG")
 for _ in $(seq 120); do
     [ "$(ls -d "$noctalia"/plugins/materialized/*/* 2>/dev/null | wc -l)" -ge "$plugins" ] \
         && ls "$noctalia"/community-templates/*/template.toml >/dev/null 2>&1 \
@@ -29,8 +33,9 @@ sleep 5
 # otherwise a command that reads its input would swallow the rest of the list.
 while read -r line; do
     sh -c "$line" </dev/null
-done < "$state/first_login"
+done < "$FIRST_LOGIN"
 
 # Nothing is waiting any more: remove the list, and the entry that ran this script.
-rm "$state/first_login"
-sed -i '/^\[hooks\]$/,/^\]$/d' "$state/noctalia/config.toml"
+# (The sed line deletes from the [hooks] header to the "]" that closes its list.)
+rm "$FIRST_LOGIN"
+sed -i '/^\[hooks\]$/,/^\]$/d' "$NOCTALIA_CONFIG"

@@ -14,22 +14,14 @@
 #   ~/.local/state/npndz_dotfiles/   what this installer and our scripts write.
 #   ~/.config/<program>/             yours. Each gets one import line, no more.
 #
-# What gets installed is not decided in this file: the features are listed in
-# manifest.sh, and each one is a folder in features/.
+# Little is decided in this file. What gets installed is listed in manifest.sh,
+# and each feature is a folder in features/. Where things live is in paths.sh.
 
+# The two things needed before there is a repo to read anything from: where to
+# fetch it from, and where to. (paths.sh names REPO too, for everything else;
+# the two have to agree, and a test checks that they do.)
 REPO_URL=https://github.com/DokunsROM/npndz_dotfiles.git
 REPO=~/.local/share/npndz_dotfiles
-STATE=~/.local/state/npndz_dotfiles
-
-# Each program's config file, under $STATE: the file the features add to, and
-# the one the user's own config imports.
-CONFIGS=(
-    niri/config.kdl
-    noctalia/config.toml
-    kitty/config.conf
-    bash/config.sh
-    nvim/config.lua
-)
 
 # Everything runs inside main, called on the last line, so a download that is
 # cut short cannot run half a script.
@@ -93,7 +85,8 @@ fi
 
 cd "$REPO" || exit 1
 
-# Load the two lists, BASE and EXTRAS, and every helper.
+# Load where things live, the two lists (BASE and EXTRAS), and every helper.
+source paths.sh
 source manifest.sh
 for helpers in utils/*.sh; do
     source "$helpers"
@@ -121,7 +114,7 @@ choose_extras() {
 
         # Ticked if the last install noted it. (-x: the whole line matches.
         # -s: say nothing if the file is not there.)
-        if grep -qsx "${dir[i]}" "$STATE/extras"; then
+        if grep -qsx "${dir[i]}" "$EXTRAS_PICKED"; then
             on[i]=1
         else
             on[i]=0
@@ -240,9 +233,9 @@ esac
 # Note the ticked extras, one per line, so a later run starts with the same
 # ones ticked. The file is emptied first, and stays empty if none are ticked.
 mkdir -p "$STATE"
-: > "$STATE/extras"
+: > "$EXTRAS_PICKED"
 if [ ${#PICKED[@]} -gt 0 ]; then
-    printf '%s\n' "${PICKED[@]}" > "$STATE/extras"
+    printf '%s\n' "${PICKED[@]}" > "$EXTRAS_PICKED"
 fi
 
 # ------------------------------------------------------------- config files
@@ -256,18 +249,18 @@ start_configs() {
     local config
 
     for config in "${CONFIGS[@]}"; do
-        # ${config%/*} is the entry without its file name: the program's folder.
-        mkdir -p "$STATE/${config%/*}"
+        # ${config%/*} is the path without its file name: the program's folder.
+        mkdir -p "${config%/*}"
 
         # ": >" empties the file, creating it if it is not there.
-        : > "$STATE/$config"
+        : > "$config"
     done
 
     # These two are collected again as the features run.
-    rm -f "$STATE/first_login" "$STATE/next_steps"
+    rm -f "$FIRST_LOGIN" "$NEXT_STEPS"
 
     # The record is kept from install to install; only make sure it exists.
-    touch "$STATE/record"
+    touch "$RECORD"
 }
 
 start_configs
@@ -332,9 +325,9 @@ show_next_steps() {
         echo
     fi
 
-    if [ -s "$STATE/next_steps" ]; then
+    if [ -s "$NEXT_STEPS" ]; then
         echo "Left for you:"
-        cat "$STATE/next_steps"
+        cat "$NEXT_STEPS"
         echo
     fi
 

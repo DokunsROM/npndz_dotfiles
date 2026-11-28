@@ -7,11 +7,13 @@ here=$(dirname "$(dirname "$(readlink -f "$0")")")
 export HOME=$(mktemp -d)
 trap 'rm -rf "$HOME"' EXIT
 unset XDG_CONFIG_HOME XDG_STATE_HOME
-state=~/.local/state/npndz_dotfiles
-mkdir -p ~/.local/share "$state"/{niri,noctalia,kitty,bash,nvim}
-ln -s "$here" ~/.local/share/npndz_dotfiles
+source "$here/paths.sh"
+state=$STATE
+mkdir -p ~/.local/share
+ln -s "$here" "$REPO"
 for helpers in "$here"/utils/*.sh; do source "$helpers"; done
-touch "$RECORD" "$NOCTALIA_CONFIG"
+for config in "${CONFIGS[@]}"; do mkdir -p "${config%/*}"; : > "$config"; done
+touch "$RECORD"
 cd "$here/features/niri"
 
 passed=0 failed=0
@@ -20,23 +22,23 @@ check() {    # check <what> <command>...: the command has to succeed
     if "$@" >/dev/null 2>&1; then passed=$((passed + 1)); else failed=$((failed + 1)); echo "FAILED: $what"; fi
 }
 is() { [ "$1" = "$2" ]; }    # two texts are the same
-recorded() { grep -c "^import  *$1 " "$RECORD"; }
+imports_noted() { grep -c "^import  *$1 " "$RECORD"; }
 
 echo "The user's config and the one import (specs: The installer's records, and the user's existing config)"
 import='include "~/.local/state/npndz_dotfiles/niri/config.kdl"'
 niri_add_import
 check "no file: created with the one import line"            is "$(cat ~/.config/niri/config.kdl)" "$import"
-check "no file: noted in the record"                         is "$(recorded niri)" 1
+check "no file: noted in the record"                         is "$(imports_noted niri)" 1
 niri_add_import
 check "file with the import: nothing changes"                is "$(cat ~/.config/niri/config.kdl)" "$import"
-check "file with the import: not noted twice"                is "$(recorded niri)" 1
+check "file with the import: not noted twice"                is "$(imports_noted niri)" 1
 echo 'binds { }' > ~/.config/niri/config.kdl
 niri_add_import
 check "import removed, record says we added it: stays out"   is "$(cat ~/.config/niri/config.kdl)" 'binds { }'
 : > "$RECORD"
 niri_add_import
 check "own config, no record: import goes first"             is "$(cat ~/.config/niri/config.kdl)" "$import"$'\n''binds { }'
-check "own config, no record: noted"                         is "$(recorded niri)" 1
+check "own config, no record: noted"                         is "$(imports_noted niri)" 1
 rm ~/.config/niri/config.kdl
 niri_add_import
 check "file deleted, record says we added it: created again" is "$(cat ~/.config/niri/config.kdl)" "$import"
@@ -44,11 +46,11 @@ check "file deleted, record says we added it: created again" is "$(cat ~/.config
 # a write that fails is not noted, so it is tried again and not taken for an opt-out
 : > "$RECORD"; rm ~/.config/niri/config.kdl; mkdir ~/.config/niri/config.kdl
 niri_add_import 2>/dev/null
-check "the write failed: nothing is noted"                   is "$(recorded niri)" 0
+check "the write failed: nothing is noted"                   is "$(imports_noted niri)" 0
 rmdir ~/.config/niri/config.kdl
 niri_add_import
 check "the next install adds it"                             is "$(cat ~/.config/niri/config.kdl)" "$import"
-check "and notes it"                                         is "$(recorded niri)" 1
+check "and notes it"                                         is "$(imports_noted niri)" 1
 
 mkdir -p ~/.config/kitty; echo 'font_size 12' > ~/.config/kitty/kitty.conf
 kitty_add_import
@@ -101,7 +103,7 @@ for form in 'include = { files = [ "mine.toml" ] }' 'include.files = [ "mine.tom
     : > "$RECORD"; rm -f "$state/next_steps"; echo "$form" > $mine
     noctalia_add_import
     check "noctalia, includes on one line: left alone"       is "$(cat $mine)" "$form"
-    check "noctalia, includes on one line: not noted"        is "$(recorded noctalia)" 0
+    check "noctalia, includes on one line: not noted"        is "$(imports_noted noctalia)" 0
     check "noctalia, includes on one line: they are told"    grep -q 'Noctalia: your' "$state/next_steps"
 done
 
@@ -114,7 +116,7 @@ rm $mine ~/real_noctalia.toml
 : > "$RECORD"; mkdir -p ~/.config/nvim; echo '-- mine' > ~/.config/nvim/init.lua
 nvim_add_import
 check "nvim, the user's own init.lua: left alone"            is "$(cat ~/.config/nvim/init.lua)" '-- mine'
-check "nvim, the user's own init.lua: not noted"             is "$(recorded nvim)" 0
+check "nvim, the user's own init.lua: not noted"             is "$(imports_noted nvim)" 0
 check "nvim, the user's own init.lua: they are told"         grep -q 'Neovim: you already have your own' "$state/next_steps"
 rm ~/.config/nvim/init.lua; rm -f "$state/next_steps"; echo '" mine' > ~/.config/nvim/init.vim
 nvim_add_import
@@ -153,6 +155,32 @@ mkdir -p ~/.claude; echo '{"model": "x"}' > ~/.claude/settings.json
 set_value claude theme custom:noctalia
 check "claude: our value is added"                           is "$(value_get_claude theme)" custom:noctalia
 check "claude: the user's other settings stay"               is "$(value_get_claude model)" x
+
+echo "The record's own helpers"
+: > "$RECORD"
+record_add import niri '~/.config/niri/config.kdl'
+record_add value qt6ct 'Appearance/color_scheme_path  /a path/with spaces.conf'
+record_add value qt6ct 'Appearance/custom_palette  true'
+record_add once chromium default_browser
+check "the lines are written in the layout the specs show"   is "$(cat "$RECORD")" 'import  niri      ~/.config/niri/config.kdl
+value   qt6ct     Appearance/color_scheme_path  /a path/with spaces.conf
+value   qt6ct     Appearance/custom_palette  true
+once    chromium  default_browser'
+check "recorded: a line that is there"                       recorded once chromium default_browser
+check "recorded: by kind and program alone"                  recorded import niri
+check "recorded: not a program whose name only starts the same" eval '! recorded import nir'
+check "recorded: not a setting whose name only starts the same" eval '! recorded value qt6ct Appearance/custom'
+check "record_value: the value, spaces and all"              is "$(record_value qt6ct Appearance/color_scheme_path)" '/a path/with spaces.conf'
+record_forget value qt6ct Appearance/custom_palette
+check "record_forget: that line is gone"                     eval '! recorded value qt6ct Appearance/custom_palette'
+check "record_forget: the others stay"                       is "$(wc -l < "$RECORD")" 3
+
+echo "Where things live (paths.sh)"
+check "install.sh and paths.sh name the same repo folder"    is "$(grep -m1 '^REPO=' "$here/install.sh")" "$(grep -m1 -o '^REPO=[^ ]*' "$here/paths.sh")"
+# Config files cannot read paths.sh, so they spell the two folders out. If
+# either is ever changed in paths.sh, this says so, and these are the files to change:
+#   grep -rl 'npndz_dotfiles' features docs/specs.md
+check "the paths spelled out in config files still match"    is "$REPO $STATE" "$HOME/.local/share/npndz_dotfiles $HOME/.local/state/npndz_dotfiles"
 
 echo "Noctalia's config file (specs: A feature is a folder)"
 : > "$NOCTALIA_CONFIG"

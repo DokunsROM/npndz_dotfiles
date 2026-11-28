@@ -187,7 +187,8 @@
     <div class="status">
       <h3>Locked: agreed, and written in specs.md</h3>
       <ul>
-        <li>The repo lives in <code>~/.local/share/npndz_dotfiles/</code>. An install never writes into it. It holds <code>install.sh</code>, <code>manifest.sh</code>, <code>features/</code> and <code>utils/</code>.</li>
+        <li>The repo lives in <code>~/.local/share/npndz_dotfiles/</code>. An install never writes into it. It holds <code>install.sh</code>, <code>manifest.sh</code>, <code>paths.sh</code>, <code>features/</code> and <code>utils/</code>.</li>
+        <li><code>paths.sh</code> names where things live, once: the two folders, the installer's own files, and each program's config file and the user's file that imports it. Scripts write <code>$STATE</code> and <code>$REPO</code> for the two folders.</li>
         <li><code>manifest.sh</code> has two lists: the base features in the order they run, and the extras.</li>
         <li>A feature is one folder in the repo: a script, its config files, and whatever else it needs. Base and extra are built the same way.</li>
         <li>Nothing is copied. A program reads a feature's config file straight from the repo.</li>
@@ -872,7 +873,9 @@ fi</script>
 <script type="text/plain" id="ff-noctalia-first-login">#!/bin/bash
 # The last part of the install: commands that need the desktop running.
 # Noctalia runs this when it has started. It runs once, then tidies up after itself.
-state=~/.local/state/npndz_dotfiles
+
+# Where things live: $FIRST_LOGIN and $NOCTALIA_CONFIG come from here.
+source ~/.local/share/npndz_dotfiles/paths.sh
 noctalia=~/.local/state/noctalia
 
 # Noctalia runs this the moment it starts, so this hands the work to a copy of
@@ -887,7 +890,9 @@ fi
 # to it during that time holds it up long enough for the template download to
 # fail. So nothing is sent yet: this watches its folders until every enabled
 # plugin and the templates are there, for two minutes at most.
-plugins=$(grep -c '^    "[a-z0-9_-]*/[a-z0-9_-]*",$' "$state/noctalia/config.toml")
+# (The grep counts lines like '    "kenn/keybind-cheatsheet",' in our Noctalia
+# config: only a plugin's entry has the form name/name.)
+plugins=$(grep -c '^    "[a-z0-9_-]*/[a-z0-9_-]*",$' "$NOCTALIA_CONFIG")
 for _ in $(seq 120); do
     [ "$(ls -d "$noctalia"/plugins/materialized/*/* 2>/dev/null | wc -l)" -ge "$plugins" ] \
         && ls "$noctalia"/community-templates/*/template.toml >/dev/null 2>&1 \
@@ -900,11 +905,12 @@ sleep 5
 # otherwise a command that reads its input would swallow the rest of the list.
 while read -r line; do
     sh -c "$line" </dev/null
-done < "$state/first_login"
+done < "$FIRST_LOGIN"
 
 # Nothing is waiting any more: remove the list, and the entry that ran this script.
-rm "$state/first_login"
-sed -i '/^\[hooks\]$/,/^\]$/d' "$state/noctalia/config.toml"</script>
+# (The sed line deletes from the [hooks] header to the "]" that closes its list.)
+rm "$FIRST_LOGIN"
+sed -i '/^\[hooks\]$/,/^\]$/d' "$NOCTALIA_CONFIG"</script>
 
 <script type="text/plain" id="ff-greeter-sync">#!/bin/bash
 # Gives the login screen the palette's colours and the font before the first
@@ -1300,7 +1306,7 @@ const FOLDER = {
   "dir": "niri",
   "script": [
    [
-    "touch ~/.local/state/npndz_dotfiles/niri/background.kdl",
+    "touch \"$STATE/niri/background.kdl\"",
     "Creates `~/.local/state/npndz_dotfiles/niri/background.kdl`, empty, if it is not there yet. niri needs the file to exist before it will accept the line that loads it. Noctalia fills it in at first login, and niri picks the change up by itself."
    ],
    [
@@ -1320,7 +1326,7 @@ const FOLDER = {
     "Adds `niri` to the built-in template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. This is what colours niri: Noctalia writes the border and focus ring colours to `~/.config/niri/noctalia.kdl` and adds its own include for that file to the user's niri config."
    ],
    [
-    "noctalia_add_custom_theme_template niri_background_template.kdl ~/.local/state/npndz_dotfiles/niri/background.kdl",
+    "noctalia_add_custom_theme_template niri_background_template.kdl \"$STATE/niri/background.kdl\"",
     "Declares our template in Noctalia's config: the template file, and the file to write the result to. Noctalia fills that file in at first login and again whenever the palette changes."
    ],
    [
@@ -1493,7 +1499,7 @@ const FOLDER = {
   "dir": "displays",
   "script": [
    [
-    "touch ~/.local/state/npndz_dotfiles/niri/displays.kdl",
+    "touch \"$STATE/niri/displays.kdl\"",
     "Creates `~/.local/state/npndz_dotfiles/niri/displays.kdl`, empty, if it is not there yet. This is where our `display_watch` script saves your display settings, rewriting the file each time you change them. It lives here because nothing may write into the repo. niri loads it through the last line of this feature's `niri.kdl`, which is registered two lines down. An existing file is never overwritten, so settings saved earlier survive a reinstall."
    ],
    [
@@ -1660,7 +1666,7 @@ const FOLDER = {
     "Makes Chromium's managed policy folder, which its package does not create."
    ],
    [
-    "    sudo ln -sf ~/.local/share/npndz_dotfiles/features/bitwarden/chromium_policy.json /etc/chromium/policies/managed/npndz_bitwarden.json",
+    "    sudo ln -sf \"$REPO/features/bitwarden/chromium_policy.json\" /etc/chromium/policies/managed/npndz_bitwarden.json",
     "Links this feature's `chromium_policy.json` into that folder, which makes Chromium install the extension."
    ],
    [
@@ -1754,7 +1760,7 @@ const FOLDER = {
     "Makes the one folder where Noctalia looks for palettes."
    ],
    [
-    "ln -sf ~/.local/share/npndz_dotfiles/features/theme/Ayu_Mirage.json ~/.config/noctalia/palettes/",
+    "ln -sf \"$REPO/features/theme/Ayu_Mirage.json\" ~/.config/noctalia/palettes/",
     "Links the palette into it. Noctalia names a palette after its file, so this shows as `Ayu_Mirage`."
    ],
    [
@@ -2030,7 +2036,7 @@ const FOLDER = {
   "dir": "neovim",
   "script": [
    [
-    "touch ~/.local/state/npndz_dotfiles/nvim/palette.lua",
+    "touch \"$STATE/nvim/palette.lua\"",
     "Creates `~/.local/state/npndz_dotfiles/nvim/palette.lua`, empty, if it is not there yet. Neovim is started later in this script, before Noctalia has ever run, so the file has to exist. While it is empty our colour scheme skips its recolouring. Noctalia fills it in at first login."
    ],
    [
@@ -2042,7 +2048,7 @@ const FOLDER = {
     "Adds the one import to the user's own `~/.config/nvim/init.lua`: a line that runs `~/.local/state/npndz_dotfiles/nvim/config.lua`. On a fresh machine that file does not exist yet, so it is created with this line. If the line is already there, nothing changes. If the record says it was added before and it is gone, the user removed it, and it is left out. The one exception: if the user already has an `init.lua` of their own, it is left alone and the import is not added, since two plugin-manager setups in one config conflict. The install then says so in the steps shown at the end."
    ],
    [
-    "noctalia_add_custom_theme_template nvim_palette_template.lua ~/.local/state/npndz_dotfiles/nvim/palette.lua \"pkill -SIGUSR1 -x nvim || true\"",
+    "noctalia_add_custom_theme_template nvim_palette_template.lua \"$STATE/nvim/palette.lua\" \"pkill -SIGUSR1 -x nvim || true\"",
     "Declares our template in Noctalia's config: the template file, and the file to write the result to. Noctalia fills that file in at first login and again whenever the palette changes, then tells a running Neovim to reload."
    ],
    [
@@ -2089,11 +2095,11 @@ const FOLDER = {
   "dir": "lazygit",
   "script": [
    [
-    "mkdir -p ~/.local/state/npndz_dotfiles/lazygit",
+    "mkdir -p \"$STATE/lazygit\"",
     "Makes lazygit's folder in the state folder."
    ],
    [
-    "touch ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig",
+    "touch \"$STATE/lazygit/delta_colors.gitconfig\"",
     "Creates `~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig`, empty, if it is not there yet. It is where delta, which draws lazygit's diffs, reads its colours for changed lines. With the file empty delta uses its own colours. Noctalia fills it in at first login."
    ],
    [
@@ -2109,7 +2115,7 @@ const FOLDER = {
     "lazygit has no import, so this adds a line to `~/.local/state/npndz_dotfiles/bash/config.sh` that tells lazygit to read `~/.local/share/npndz_dotfiles/features/lazygit/lazygit.yml` and then the user's own file."
    ],
    [
-    "noctalia_add_custom_theme_template delta_colors_template.gitconfig ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig",
+    "noctalia_add_custom_theme_template delta_colors_template.gitconfig \"$STATE/lazygit/delta_colors.gitconfig\"",
     "Declares our template in Noctalia's config: the template file, and the file to write the result to. Noctalia fills that file in at first login and again whenever the palette changes."
    ],
    [
@@ -2179,7 +2185,7 @@ const FOLDER = {
     "Makes Chromium's folder for recommended policies, which the user can still override in its settings."
    ],
    [
-    "sudo ln -sf ~/.local/share/npndz_dotfiles/features/chromium/search.json /etc/chromium/policies/recommended/npndz_search.json",
+    "sudo ln -sf \"$REPO/features/chromium/search.json\" /etc/chromium/policies/recommended/npndz_search.json",
     "Links this feature's `search.json` into it. Chromium reads every file in that folder."
    ],
    [
@@ -2199,7 +2205,7 @@ const FOLDER = {
     "Adds a `chromium` command. Noctalia's template looks for that name; Fedora only has `chromium-browser`."
    ],
    [
-    "if ! grep -qx \"once    chromium  default_browser\" ~/.local/state/npndz_dotfiles/record; then",
+    "if ! recorded once chromium default_browser; then",
     "Asks the record whether Chromium was made the default browser before. The two lines below run only the first time, so a later choice of the user's stays."
    ],
    [
@@ -2207,7 +2213,7 @@ const FOLDER = {
     "Makes Chromium the default browser."
    ],
    [
-    "    [ \"$(xdg-settings get default-web-browser)\" = chromium-browser.desktop ] && echo \"once    chromium  default_browser\" >> ~/.local/state/npndz_dotfiles/record",
+    "    [ \"$(xdg-settings get default-web-browser)\" = chromium-browser.desktop ] && record_add once chromium default_browser",
     "Notes it in the record, but only if it took: if the default is still something else, nothing is noted and the next install tries again."
    ],
    [
@@ -2281,12 +2287,12 @@ const RULES = [
   ["greeter", /(noctalia-greeter|\/etc\/greetd|sync_palette|gdm\.service|greetd\.service)/],
   ["niri", /^(niri_add_config|niri_add_import|touch \S*npndz_dotfiles\/niri\/)/], ["noctalia", /(^noctalia_add_|^(touch|mkdir -p) ~\/\.local\/state\/noctalia|\.config\/noctalia\/palettes)/], ["kitty", /^kitty_add_(config|import)/],
   ["bash", /^bash_add_(config|import)/], ["nvim", /^(nvim_add_config|nvim_add_import|nvim --headless|touch \S*npndz_dotfiles\/nvim\/)/], ["lazygit", /(^lazygit_add_config|\.config\/lazygit|npndz_dotfiles\/lazygit\/)/],
-  ["firefox", /(firefox_add_policy|^noctalia firefox-theme)/], ["chromium", /(\/etc\/chromium\/policies|default-web-browser chromium|\/usr\/bin\/chromium-browser)/],
+  ["firefox", /(firefox_add_policy|^noctalia firefox-theme)/], ["chromium", /(\/etc\/chromium\/policies|default-web-browser|\/usr\/bin\/chromium-browser|recorded once chromium)/],
   ["qt6ct", /^set_value qt6ct/], ["claude", /(^set_value claude|claude\.ai\/install|claude_install)/],
   ["fastfetch", /fastfetch --gen-config/],
   ["packages", /./]
 ];
-const targetOf = line => RULES.find(r => r[1].test(line.trim()))[0];
+const targetOf = line => RULES.find(r => r[1].test(line.trim().replace(/"\$STATE/g, "~/.local/state/npndz_dotfiles").replace(/"\$REPO/g, "~/.local/share/npndz_dotfiles")))[0];
 const TARGET_NAME = t => P[t] ? P[t].name : GROUPS2[t][0];
 const targetsOf = id => { const c = {}; FOLDER[id].script.forEach(l => { const t = targetOf(l[0]); c[t] = (c[t] || 0) + 1; }); return Object.entries(c); };
 const locBox = (title, list, none) => `<div class="loc"><b>${title}</b>` +
@@ -2415,6 +2421,7 @@ const HELP = [
   ["set_value", "Sets one value in the config file of a program that cannot import, and notes it in `" + ENTRY + "/record`. If the value is no longer what the record says, the user changed it and it is left alone."],
   ["at_first_login", "Adds a command to the list in `" + ENTRY + "/first_login`, for commands that need the desktop running. The first time it is called, it also adds the one entry to Noctalia's config that runs the list when Noctalia starts. The list and the entry remove themselves once they have run."],
   ["tell_user", "Adds a line to the list of steps shown to the user when the install ends."],
+  ["recorded, record_add", "Ask the installer's record whether something was done before, and note that it now has been. For the few things a feature does once only."],
 ];
 const usesOf = name => Object.values(FOLDER).filter(fo => fo.script.some(l => new RegExp("(^|[ (\"]|\\$\\()" + name + "\\b").test(l[0]))).length;
 document.getElementById("helpers").innerHTML = HELP.map(([n, d]) => `<tr><td><code>${n}</code></td><td>${rich(d)}</td><td>${usesOf(n)}</td></tr>`).join("");
@@ -2456,8 +2463,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") select(null)
 
 // Colour every path by which of the three places it is in, and offer its alias.
 const PLACES = [
-  ["src", "@share", /((?:~|\$HOME|\$\{HOME\})\/\.local\/share\/npndz_dotfiles)((?:\/[^\s"'`,;)<]*)?)/],
-  ["gen", "@state", /((?:~|\$HOME|\$\{HOME\})\/\.local\/state\/npndz_dotfiles)((?:\/[^\s"'`,;)<]*)?)/],
+  ["src", "@share", /((?:~|\$HOME|\$\{HOME\})\/\.local\/share\/npndz_dotfiles|\$REPO)((?:\/[^\s"'`,;)<]*)?)/],
+  ["gen", "@state", /((?:~|\$HOME|\$\{HOME\})\/\.local\/state\/npndz_dotfiles|\$STATE)((?:\/[^\s"'`,;)<]*)?)/],
   ["usr", "", /((?:~|\$HOME|\$\{HOME\})\/\.config)((?:\/[^\s"'`,;)<]*)?)/]
 ];
 const ANY = new RegExp(PLACES.map(p => p[2].source).join("|"), "g");
@@ -2581,7 +2588,7 @@ function simulate(picked, amd) {
     const f = byId[id], fo = FOLDER[id], rows = []; let stopped = false;
     const blocks = [];      // the if blocks this line is inside: is the "then" part true, and is this part running
     fo.script.forEach(([raw, what]) => {
-      const cmd = raw.trim();
+      const cmd = raw.trim().replace(/"\$(STATE|REPO)([^"]*)"/g, (m, name, rest) => (name === "STATE" ? STATE_ROOT : SHARE.replace("/features", "")) + rest);
       const a = cmd.split(" "), row = { cmd: raw, what, diffs: [] };
       // a helper called with no file name uses the file named after its program
       if (OWN_FILE[a[0]] && a.length === 1) a.push(OWN_FILE[a[0]]);
@@ -2647,7 +2654,7 @@ function simulate(picked, amd) {
       else if (/^(sudo )?ln -sf /.test(cmd)) { const to = a[a.length - 2], at = a[a.length - 1]; row.diffs.push({ path: at.endsWith("/") ? at + to.split("/").pop() : at, note: "new link, to `" + to + "`" }); }
       else if (cmd.includes("git clone ")) { row.run = cmd; row.after = [{ path: a[a.length - 1] + "/", note: "new folder" }]; }
       else if (cmd.startsWith("unzip ")) { row.run = cmd; row.after = [{ path: a[a.length - 1] + "/" + a[a.length - 3], note: "new file: the command from the zip" }]; }
-      else if (cmd.includes('echo "once ')) row.diffs.push(change("record", () => st.record.push("once    chromium  default_browser")));
+      else if (cmd.includes("record_add once ")) row.diffs.push(change("record", () => st.record.push("once    chromium  default_browser")));
       else if (cmd.includes("fastfetch --gen-config")) { row.run = "fastfetch --gen-config </dev/null"; row.after = [{ path: "~/.config/fastfetch/config.jsonc", note: "new file, written by fastfetch itself: its default settings" }]; }
       else if (a[0] === "firefox_add_policy") { row.run = "sudo <merge " + src(f, a[1]) + " into /etc/firefox/policies/policies.json>"; row.after = [{ path: "/etc/firefox/policies/policies.json", note: "new file, with these entries" }]; }
       // a line that uses one of the feature's files shows what that file contains

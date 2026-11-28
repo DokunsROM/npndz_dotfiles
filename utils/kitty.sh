@@ -1,26 +1,22 @@
-# kitty. Its config file is ~/.local/state/npndz_dotfiles/kitty/config.conf:
-# include lines only. kitty does not read ~ in an include, but it does read
-# ${HOME}, so the paths are written that way.
+# kitty. Its config file, $KITTY_CONFIG, holds include lines only. kitty does
+# not read ~ in an include, but it does read ${HOME}, so the paths are written
+# that way. (Single quotes around '${HOME}' keep it as text.)
 
 # kitty_add_config [file]: adds an include of the feature's kitty.conf.
 kitty_add_config() {
     local file
-    file=$(feature_file "${1:-kitty.conf}") || return
+    file=$(feature_file "${1:-kitty.conf}" '${HOME}') || return
 
-    # Replace the ~ at the start of the path with the text ${HOME}.
-    # (Single quotes keep it as text; ${file/#\~/...} does the replacing.)
-    local home='${HOME}'
-    echo "include ${file/#\~/$home}" >> ~/.local/state/npndz_dotfiles/kitty/config.conf
+    echo "include $file" >> "$KITTY_CONFIG"
 }
 
 # kitty_add_import: adds the one import to the user's own config, first, so
 # their lines below it still win.
 kitty_add_import() {
-    # Single quotes: ${HOME} is written into the file as it is, for kitty to read.
-    local line='include ${HOME}/.local/state/npndz_dotfiles/kitty/config.conf'
+    local line="include $(home_as '${HOME}' "$KITTY_CONFIG")"
 
-    import_wanted kitty '~/.config/kitty/kitty.conf' "$line" || return 0
+    import_wanted kitty "$KITTY_USER" "$line" || return 0
 
-    add_first_line ~/.config/kitty/kitty.conf "$line" || return
-    import_done kitty '~/.config/kitty/kitty.conf'
+    add_first_line "$KITTY_USER" "$line" || return
+    import_done kitty "$KITTY_USER"
 }
