@@ -144,7 +144,9 @@ When a feature adds its program's import to the user's own config:
 - **The file is there with the import:** nothing changes.
 - **The file is there without the import, and the record has no line for it:** the user had a config of their own. The import is added and nothing else in the file is touched. It goes first in niri's and kitty's file, so the user's lines below still win; into the `[include]` list in Noctalia's; and at the end of `~/.bashrc`.
 - **The file is there without the import, and the record says we added it:** the user removed it to opt out. It stays out.
-- **Neovim is the exception to the third case.** If the user already has their own `init.lua`, it is left alone and the import is not added: two plugin-manager setups in one config conflict. The install says so in the list of steps shown at the end.
+- **Neovim is the exception to the third case.** If the user already has their own `init.lua`, it is left alone and the import is not added: two plugin-manager setups in one config conflict. The install says so in the list of steps shown at the end. An `init.vim` counts as their own config too, and when theirs is left alone the install does not fetch plugins into it (code review, 2026-11-28).
+- **Noctalia's includes written on one line** (`include = { files = [...] }` or `include.files = [...]`) are a second exception: such a file is left alone and the install says so (code review, 2026-11-28).
+- **The record is written after the change, not before** (code review, 2026-11-28). An import or a value is noted only once it has really been written, so a write that failed is tried again at the next install and is not mistaken for the user's own choice.
 
 ### What waits for the desktop (2026-11-28)
 

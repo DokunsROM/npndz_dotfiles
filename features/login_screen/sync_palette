@@ -2,8 +2,12 @@
 # Gives the login screen the palette's colours and the font before the first
 # login, through the greeter's own helper. Noctalia keeps them in step afterwards.
 palette="$(dirname "$0")/../theme/Ayu_Mirage.json"
-stage="$XDG_RUNTIME_DIR/noctalia-greeter-sync"      # the folder the helper insists on
-mkdir -m 700 "$stage" || exit 0
+
+# The folder the helper insists on, readable by this user only. One left over
+# from an earlier run is cleared first. If it cannot be made, stop and say so.
+stage="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/noctalia-greeter-sync"
+rm -rf "$stage"
+mkdir -m 700 "$stage" || exit 1
 
 python3 - "$palette" > "$stage/sync.toml" <<'PY'
 import json, sys

@@ -219,7 +219,14 @@ else
 fi
 
 echo
-read -r -p "    Proceed? [Y/n] " go
+
+# If nothing can be read (Ctrl+D, or the terminal went away), that is not a
+# yes: read fails, and the install stops.
+if ! read -r -p "    Proceed? [Y/n] " go; then
+    echo
+    echo "    Nothing was changed."
+    exit 0
+fi
 
 # Enter alone counts as yes.
 case "${go:-y}" in
@@ -285,13 +292,19 @@ run_feature() {
         cd "features/$1" || exit 1
 
         # "trap ... ERR" runs these commands each time a line of the script
-        # fails; $BASH_COMMAND is the line that failed. When a script's last
-        # line fails, bash reports the "source" line below as failed too, and
-        # that one is not noted.
-        trap '
+        # fails. $LINENO is the number of that line in the feature's script,
+        # and sed -n "5p" prints line 5 of a file, so "failed" is the line as
+        # it is written there (a helper's name, not whatever failed inside it).
+        # When a script's last line fails, bash reports the "source" line
+        # below as failed too; $BASH_COMMAND tells that case apart, and it is
+        # not noted.
+        # (The number is taken on the trap's own first line: bash counts on
+        # from there for each further line of the trap.)
+        trap 'at=$LINENO
             if [ "$BASH_COMMAND" != "source ./install.sh" ]; then
-                printf "\033[33m    failed: %s\033[0m\n" "$BASH_COMMAND" >&2
-                echo "$1: $BASH_COMMAND" >> "$FAILED"
+                failed=$(sed -n "${at}p" ./install.sh | sed "s/^ *//")
+                printf "\033[33m    failed: %s\033[0m\n" "$failed" >&2
+                echo "$1: $failed" >> "$FAILED"
             fi
         ' ERR
 

@@ -145,7 +145,7 @@
   .story-fold { margin-left: 14px; }
   .story-fold button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 2px 10px; border-radius: 999px; cursor: pointer; margin-right: 4px; }
   .step .row { border-top: 1px solid var(--line); padding: 10px 0 4px; }
-  .step .cmd { display: inline-block; font-weight: 600; }
+  .step .cmd { display: inline-block; font-weight: 600; white-space: pre-wrap; }
   .step .skip { color: var(--usedby); }
   .step .wrote { margin-top: 8px; color: var(--soft); }
   details.file > summary { cursor: pointer; }
@@ -560,6 +560,9 @@ for _ in $(seq 30); do
     [ -s "$shot" ] && break
     sleep 0.1
 done
+
+# Still no file (no window was focused, say): stop, with no sound and no annotator.
+[ -s "$shot" ] || exit 1
 sleep 0.1
 
 # niri plays no capture sound of its own.
@@ -893,8 +896,10 @@ for _ in $(seq 120); do
 done
 sleep 5
 
-while read -r command; do
-    sh -c "$command"
+# One command per line. Each runs with nothing to read from (</dev/null):
+# otherwise a command that reads its input would swallow the rest of the list.
+while read -r line; do
+    sh -c "$line" </dev/null
 done < "$state/first_login"
 
 # Nothing is waiting any more: remove the list, and the entry that ran this script.
@@ -905,8 +910,12 @@ sed -i '/^\[hooks\]$/,/^\]$/d' "$state/noctalia/config.toml"</script>
 # Gives the login screen the palette's colours and the font before the first
 # login, through the greeter's own helper. Noctalia keeps them in step afterwards.
 palette="$(dirname "$0")/../theme/Ayu_Mirage.json"
-stage="$XDG_RUNTIME_DIR/noctalia-greeter-sync"      # the folder the helper insists on
-mkdir -m 700 "$stage" || exit 0
+
+# The folder the helper insists on, readable by this user only. One left over
+# from an earlier run is cleared first. If it cannot be made, stop and say so.
+stage="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/noctalia-greeter-sync"
+rm -rf "$stage"
+mkdir -m 700 "$stage" || exit 1
 
 python3 - "$palette" > "$stage/sync.toml" <<'PY'
 import json, sys
@@ -1643,12 +1652,28 @@ const FOLDER = {
     "Makes sure the command can be run."
    ],
    [
-    "if command -v chromium-browser >/dev/null; then sudo mkdir -p /etc/chromium/policies/managed && sudo ln -sf ~/.local/share/npndz_dotfiles/features/bitwarden/chromium_policy.json /etc/chromium/policies/managed/npndz_bitwarden.json",
-    "If Chromium is installed: makes Chromium's managed policy folder, which its package does not create, and links this feature's `chromium_policy.json` into it. That makes Chromium install the extension."
+    "if command -v chromium-browser >/dev/null; then",
+    "Asks whether Chromium is installed. If it is, the two lines below run; if not, the line after `else` does."
    ],
    [
-    "else firefox_add_policy firefox_policy.json; fi",
-    "Otherwise: merges the policy that makes Firefox install the extension into Firefox's policy file."
+    "    sudo mkdir -p /etc/chromium/policies/managed",
+    "Makes Chromium's managed policy folder, which its package does not create."
+   ],
+   [
+    "    sudo ln -sf ~/.local/share/npndz_dotfiles/features/bitwarden/chromium_policy.json /etc/chromium/policies/managed/npndz_bitwarden.json",
+    "Links this feature's `chromium_policy.json` into that folder, which makes Chromium install the extension."
+   ],
+   [
+    "else",
+    "Otherwise:"
+   ],
+   [
+    "    firefox_add_policy firefox_policy.json",
+    "Merges the policy that makes Firefox install the extension into Firefox's policy file."
+   ],
+   [
+    "fi",
+    "The end of the choice."
    ],
    [
     "tell_user \"Bitwarden: set the server address if self-hosted, log in to the plugin (/bw), log in to the extension.\"",
@@ -1969,8 +1994,20 @@ const FOLDER = {
     "Adds `claude-code` to the community template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. Noctalia then writes the theme file."
    ],
    [
-    "command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash",
-    "Downloads and runs Anthropic's own install script, unless Claude Code is already installed. It is not packaged for Fedora."
+    "if ! command -v claude >/dev/null; then",
+    "Asks whether Claude Code is already installed. The two lines below run only if it is not."
+   ],
+   [
+    "    curl -fsSL -o /tmp/claude_install.sh https://claude.ai/install.sh",
+    "Downloads Anthropic's own install script to a file. It is not packaged for Fedora. Downloading first, not piping straight into bash, means a failed download is reported and a script cut short is never run."
+   ],
+   [
+    "    bash /tmp/claude_install.sh",
+    "Runs that script, which puts Claude Code in the home folder."
+   ],
+   [
+    "fi",
+    "The end of the choice."
    ],
    [
     "set_value claude theme \"custom:noctalia\"",
@@ -2013,8 +2050,16 @@ const FOLDER = {
     "Installs Neovim and what LazyVim needs."
    ],
    [
-    "nvim --headless \"+Lazy! sync\" +qa",
+    "if grep -qsF \"npndz_dotfiles/nvim/config.lua\" ~/.config/nvim/init.lua; then",
+    "Asks whether the user's `init.lua` has our import. The line below runs only if it does: when the user's own `init.lua` was left alone, their plugins are theirs to manage."
+   ],
+   [
+    "    nvim --headless \"+Lazy! sync\" +qa",
     "Has LazyVim download its plugins now, so the first start is not spent waiting."
+   ],
+   [
+    "fi",
+    "The end of the choice."
    ]
   ],
   "files": [
@@ -2154,8 +2199,20 @@ const FOLDER = {
     "Adds a `chromium` command. Noctalia's template looks for that name; Fedora only has `chromium-browser`."
    ],
    [
-    "grep -qx \"once    chromium  default_browser\" ~/.local/state/npndz_dotfiles/record || { xdg-settings set default-web-browser chromium-browser.desktop; echo \"once    chromium  default_browser\" >> ~/.local/state/npndz_dotfiles/record; }",
-    "Makes Chromium the default browser, the first time only, so a later choice of the user's stays."
+    "if ! grep -qx \"once    chromium  default_browser\" ~/.local/state/npndz_dotfiles/record; then",
+    "Asks the record whether Chromium was made the default browser before. The two lines below run only the first time, so a later choice of the user's stays."
+   ],
+   [
+    "    xdg-settings set default-web-browser chromium-browser.desktop",
+    "Makes Chromium the default browser."
+   ],
+   [
+    "    [ \"$(xdg-settings get default-web-browser)\" = chromium-browser.desktop ] && echo \"once    chromium  default_browser\" >> ~/.local/state/npndz_dotfiles/record",
+    "Notes it in the record, but only if it took: if the default is still something else, nothing is noted and the next install tries again."
+   ],
+   [
+    "fi",
+    "The end of the choice."
    ],
    [
     "tell_user \"Chromium: approve Noctalia's one-time password prompt, which lets it write the colour policy.\"",
@@ -2225,11 +2282,11 @@ const RULES = [
   ["niri", /^(niri_add_config|niri_add_import|touch \S*npndz_dotfiles\/niri\/)/], ["noctalia", /(^noctalia_add_|^(touch|mkdir -p) ~\/\.local\/state\/noctalia|\.config\/noctalia\/palettes)/], ["kitty", /^kitty_add_(config|import)/],
   ["bash", /^bash_add_(config|import)/], ["nvim", /^(nvim_add_config|nvim_add_import|nvim --headless|touch \S*npndz_dotfiles\/nvim\/)/], ["lazygit", /(^lazygit_add_config|\.config\/lazygit|npndz_dotfiles\/lazygit\/)/],
   ["firefox", /(firefox_add_policy|^noctalia firefox-theme)/], ["chromium", /(\/etc\/chromium\/policies|default-web-browser chromium|\/usr\/bin\/chromium-browser)/],
-  ["qt6ct", /^set_value qt6ct/], ["claude", /(^set_value claude|claude\.ai\/install)/],
+  ["qt6ct", /^set_value qt6ct/], ["claude", /(^set_value claude|claude\.ai\/install|claude_install)/],
   ["fastfetch", /fastfetch --gen-config/],
   ["packages", /./]
 ];
-const targetOf = line => RULES.find(r => r[1].test(line))[0];
+const targetOf = line => RULES.find(r => r[1].test(line.trim()))[0];
 const TARGET_NAME = t => P[t] ? P[t].name : GROUPS2[t][0];
 const targetsOf = id => { const c = {}; FOLDER[id].script.forEach(l => { const t = targetOf(l[0]); c[t] = (c[t] || 0) + 1; }); return Object.entries(c); };
 const locBox = (title, list, none) => `<div class="loc"><b>${title}</b>` +
@@ -2522,12 +2579,26 @@ function simulate(picked, amd) {
   const todo = BASE.concat(EXTRAS.map(e => e[0]).filter(id => picked.includes(id)));
   todo.forEach(id => {
     const f = byId[id], fo = FOLDER[id], rows = []; let stopped = false;
-    fo.script.forEach(([cmd, what]) => {
-      const a = cmd.split(" "), row = { cmd, what, diffs: [] };
+    const blocks = [];      // the if blocks this line is inside: is the "then" part true, and is this part running
+    fo.script.forEach(([raw, what]) => {
+      const cmd = raw.trim();
+      const a = cmd.split(" "), row = { cmd: raw, what, diffs: [] };
       // a helper called with no file name uses the file named after its program
       if (OWN_FILE[a[0]] && a.length === 1) a.push(OWN_FILE[a[0]]);
       const withChromium = picked.includes("chromium");
       if (stopped) { row.skipped = "Not run."; rows.push(row); return; }
+      // if ... then / else / fi: on the imaginary fresh machine each question has a known answer
+      if (/^if .*; then$/.test(cmd)) {
+        const yes = cmd.startsWith("if command -v chromium-browser") ? withChromium : true;
+        blocks.push({ yes, on: yes });
+        row.quiet = cmd.startsWith("if command -v chromium-browser")
+          ? (yes ? "Chromium is one of the ticked extras, so the first branch runs." : "Chromium is not one of the ticked extras, so the branch after else runs.")
+          : "On this fresh machine the answer is yes, so the lines inside run.";
+        rows.push(row); return;
+      }
+      if (cmd === "else") { const b = blocks[blocks.length - 1]; b.on = !b.yes; row.quiet = true; rows.push(row); return; }
+      if (cmd === "fi") { blocks.pop(); row.quiet = true; rows.push(row); return; }
+      if (blocks.some(b => !b.on)) { row.skipped = "Not run: this is the other branch."; rows.push(row); return; }
       if (cmd.startsWith("grep -qx 0x1002")) {
         if (amd) row.quiet = "This machine has an AMD GPU, so the script carries on.";
         else { row.skipped = "This machine has no AMD GPU, so the script stops here."; stopped = true; }
@@ -2576,22 +2647,11 @@ function simulate(picked, amd) {
       else if (/^(sudo )?ln -sf /.test(cmd)) { const to = a[a.length - 2], at = a[a.length - 1]; row.diffs.push({ path: at.endsWith("/") ? at + to.split("/").pop() : at, note: "new link, to `" + to + "`" }); }
       else if (cmd.includes("git clone ")) { row.run = cmd; row.after = [{ path: a[a.length - 1] + "/", note: "new folder" }]; }
       else if (cmd.startsWith("unzip ")) { row.run = cmd; row.after = [{ path: a[a.length - 1] + "/" + a[a.length - 3], note: "new file: the command from the zip" }]; }
-      else if (cmd.includes('echo "once ')) { row.parts = [
-          { what: what, run: "xdg-settings set default-web-browser chromium-browser.desktop", diffs: [] },
-          { what: "Then it notes in the record that this has been done, which is what the line checks before doing it.",
-            diffs: [change("record", () => st.record.push("once    chromium  default_browser"))] } ]; }
+      else if (cmd.includes('echo "once ')) row.diffs.push(change("record", () => st.record.push("once    chromium  default_browser")));
       else if (cmd.includes("fastfetch --gen-config")) { row.run = "fastfetch --gen-config </dev/null"; row.after = [{ path: "~/.config/fastfetch/config.jsonc", note: "new file, written by fastfetch itself: its default settings" }]; }
-      else if (cmd.startsWith("if command -v chromium-browser")) {
-        if (withChromium) row.diffs.push({ path: "/etc/chromium/policies/managed/npndz_bitwarden.json", note: "new link, to `" + src(f, "chromium_policy.json") + "`" });
-        else row.skipped = "Skipped: Chromium is not one of the ticked extras.";
-      }
-      else if (cmd.startsWith("else firefox_add_policy")) {
-        if (withChromium) row.skipped = "Skipped: the extension went to Chromium.";
-        else { row.run = "sudo <merge " + src(f, "firefox_policy.json") + " into /etc/firefox/policies/policies.json>"; row.after = [{ path: "/etc/firefox/policies/policies.json", note: "updated: one more entry" }]; }
-      }
       else if (a[0] === "firefox_add_policy") { row.run = "sudo <merge " + src(f, a[1]) + " into /etc/firefox/policies/policies.json>"; row.after = [{ path: "/etc/firefox/policies/policies.json", note: "new file, with these entries" }]; }
       // a line that uses one of the feature's files shows what that file contains
-      if (/^(\w+_add_(config|policy)|noctalia_add_custom_theme_template|sudo install |(sudo )?ln -sf |\.\/sync_palette|if command|else )/.test(cmd)) {
+      if (/^(\w+_add_(config|policy)|noctalia_add_custom_theme_template|sudo install |(sudo )?ln -sf |\.\/sync_palette)/.test(cmd)) {
         const hit = fo.files.find(x => x[1] && a.some(t => t.replace(/;$/, "").split("/").pop() === x[0]) && document.getElementById(x[1]));
         if (hit) row.file = { path: src(f, hit[0]), text: document.getElementById(hit[1]).textContent.replace(/^\n+|\s+$/g, "") };
       }

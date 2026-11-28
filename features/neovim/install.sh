@@ -8,4 +8,9 @@ noctalia_add_custom_theme_template nvim_palette_template.lua ~/.local/state/npnd
 sudo dnf install -y neovim ripgrep fd-find nodejs tree-sitter-cli gcc
 
 # Start Neovim without a window, have LazyVim download its plugins, and quit.
-nvim --headless "+Lazy! sync" +qa
+# Only when Neovim loads our config: if the user's own init.lua was left alone,
+# their plugins are theirs to manage. (grep -F: plain text, not a pattern.
+# -s: say nothing if the file is not there.)
+if grep -qsF "npndz_dotfiles/nvim/config.lua" ~/.config/nvim/init.lua; then
+    nvim --headless "+Lazy! sync" +qa
+fi

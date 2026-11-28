@@ -10,7 +10,11 @@ mkdir -p ~/.local/bin
 ln -sf /usr/bin/chromium-browser ~/.local/bin/chromium
 
 # Make Chromium the default browser, the first time only, so a later choice of
-# the user's stays. The record tells whether it was done: if it has no such
-# line ("||"), set the default and add the line.
-grep -qx "once    chromium  default_browser" ~/.local/state/npndz_dotfiles/record || { xdg-settings set default-web-browser chromium-browser.desktop; echo "once    chromium  default_browser" >> ~/.local/state/npndz_dotfiles/record; }
+# the user's stays. The record tells whether it was done.
+if ! grep -qx "once    chromium  default_browser" ~/.local/state/npndz_dotfiles/record; then
+    xdg-settings set default-web-browser chromium-browser.desktop
+
+    # Noted only if it took, so a failure is tried again at the next install.
+    [ "$(xdg-settings get default-web-browser)" = chromium-browser.desktop ] && echo "once    chromium  default_browser" >> ~/.local/state/npndz_dotfiles/record
+fi
 tell_user "Chromium: approve Noctalia's one-time password prompt, which lets it write the colour policy."

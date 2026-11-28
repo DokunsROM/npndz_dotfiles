@@ -21,6 +21,6 @@ for name, home in (("none", S + "/d1"), ("all", S + "/d2")):
             for l in difflib.unified_diff(norm(want_n).split("\n"), norm(got).split("\n"), "storyboard", "installer", lineterm="", n=0): print("      " + l)
     # the commands each feature ran, against the scripts in the repo
     for d, cmds in sim[name]["cmds"]:
-        script = [l for l in open(f"features/{d}/install.sh").read().split("\n") if l and not l.startswith("#")]
+        script = [l for l in open(f"features/{d}/install.sh").read().split("\n") if l.strip() and not l.lstrip().startswith("#")]
         if script != cmds and not (d == "bitwarden"): print(f"[{name}] script differs from the map: {d}"); bad += 1
 print("differences:", bad)

@@ -49,7 +49,7 @@ eval "$(grep "^sudo ln -sf" "$here/features/chromium/install.sh")"
 check "the search policy is linked and reads as JSON" is "$(value /etc/chromium/policies/recommended/npndz_search.json DefaultSearchProviderName)" DuckDuckGo
 cd "$here/features/bitwarden"
 firefox_add_policy() { echo firefox; }
-eval "$(grep -A1 "^if command -v chromium-browser" install.sh)"
+eval "$(sed -n "/^if command -v chromium-browser/,/^fi/p" install.sh)"
 check "Bitwarden goes to Chromium when it is installed, in a folder made for it" is "$(value /etc/chromium/policies/managed/npndz_bitwarden.json ExtensionSettings nngceckbapebfimnlniiiahkandclblb installation_mode)" normal_installed
 
 echo
