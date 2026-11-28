@@ -1,0 +1,5 @@
+// Noctalia's built-in niri template colours the borders and the focus ring, and adds
+// its own include for them to your niri config. It leaves out the desktop background
+// and the overview backdrop. Our template fills those in, and this loads the result.
+// The file starts empty. Noctalia fills it in at first login and keeps it up to date.
+include "~/.local/state/npndz_dotfiles/niri/background.kdl"

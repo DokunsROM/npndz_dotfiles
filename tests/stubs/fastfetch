@@ -1,0 +1,11 @@
+#!/bin/bash
+# fastfetch finds its config folder from the account's real home folder, not
+# from $HOME, so in a dry run it would look at your real config. This stands
+# in for the one call the installer makes and writes the same default config
+# into the throwaway home.
+if [ "$1" = "--gen-config" ]; then
+    mkdir -p ~/.config/fastfetch
+    /usr/bin/fastfetch --gen-config - </dev/null > ~/.config/fastfetch/config.jsonc
+else
+    exec /usr/bin/fastfetch "$@"
+fi

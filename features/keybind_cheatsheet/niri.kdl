@@ -1,0 +1,4 @@
+binds {
+    // #"Apps and Panels"
+    Mod+F1 hotkey-overlay-title="Keybind Cheatsheet" { spawn "noctalia" "msg" "panel-toggle" "kenn/keybind-cheatsheet:cheatsheet"; }
+}

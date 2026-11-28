@@ -1,0 +1,4 @@
+binds {
+    // #"Apps and Panels"
+    Mod+Return hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
+}

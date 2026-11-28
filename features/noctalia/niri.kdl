@@ -1,0 +1,31 @@
+spawn-at-startup "noctalia"
+
+// Lets a click on an app's tray icon or notification bring that app's window forward.
+// niri ignores these requests from many apps by default (Electron and Qt ones send them
+// in a form it does not trust). This is one of niri's debug options, so it may change.
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
+
+binds {
+    // #"Apps and Panels"
+    Mod+Space hotkey-overlay-title="Launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Mod+A hotkey-overlay-title="Control Center" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
+    Mod+V hotkey-overlay-title="Clipboard History" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
+    Mod+Period hotkey-overlay-title="Emoji Picker" { spawn "~/.local/share/npndz_dotfiles/features/noctalia/emoji_picker"; }
+    Mod+Comma hotkey-overlay-title="Noctalia Settings" { spawn "noctalia" "msg" "settings-toggle"; }
+    Mod+Shift+Q hotkey-overlay-title="Session Menu" { spawn "noctalia" "msg" "panel-toggle" "session"; }
+
+    // #"Audio and Media"
+    Mod+M allow-when-locked=true hotkey-overlay-title="Mute Output" { spawn "noctalia" "msg" "volume-mute"; }
+    Mod+Shift+M allow-when-locked=true hotkey-overlay-title="Mute Microphone" { spawn "noctalia" "msg" "mic-mute"; }
+    XF86AudioRaiseVolume hotkey-overlay-title="Volume Up" allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
+    XF86AudioLowerVolume hotkey-overlay-title="Volume Down" allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
+    XF86AudioMute hotkey-overlay-title="Mute Output" allow-when-locked=true { spawn "noctalia" "msg" "volume-mute"; }
+    XF86AudioMicMute hotkey-overlay-title="Mute Microphone" allow-when-locked=true { spawn "noctalia" "msg" "mic-mute"; }
+
+    // #"System"
+    Mod+I hotkey-overlay-title="Keep Awake (Caffeine)" { spawn "noctalia" "msg" "caffeine-toggle"; }
+    XF86MonBrightnessUp hotkey-overlay-title="Brightness Up" allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
+    XF86MonBrightnessDown hotkey-overlay-title="Brightness Down" allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
+}

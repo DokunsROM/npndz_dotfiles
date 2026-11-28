@@ -1,0 +1,6 @@
+[plugin_settings."noctalia/screen_recorder"]
+color_range = "full"
+hide_inactive = true
+
+[widget.recorder]
+type = "noctalia/screen_recorder:recorder"

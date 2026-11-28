@@ -841,6 +841,28 @@ fi</script>
 # The last part of the install: commands that need the desktop running.
 # Noctalia runs this when it has started. It runs once, then tidies up after itself.
 state=~/.local/state/npndz_dotfiles
+noctalia=~/.local/state/noctalia
+
+# Noctalia runs this the moment it starts, so this hands the work to a copy of
+# itself that carries on alone, and returns at once.
+if [ "$1" != "detached" ]; then
+    setsid -f "$0" detached >/dev/null 2>&1
+    exit 0
+fi
+
+# On a new machine Noctalia spends its first seconds downloading the plugins
+# and the community templates, and the commands below need both. A command sent
+# to it during that time holds it up long enough for the template download to
+# fail. So nothing is sent yet: this watches its folders until every enabled
+# plugin and the templates are there, for two minutes at most.
+plugins=$(grep -c '^    "[a-z0-9_-]*/[a-z0-9_-]*",$' "$state/noctalia/config.toml")
+for _ in $(seq 120); do
+    [ "$(ls -d "$noctalia"/plugins/materialized/*/* 2>/dev/null | wc -l)" -ge "$plugins" ] \
+        && ls "$noctalia"/community-templates/*/template.toml >/dev/null 2>&1 \
+        && break
+    sleep 1
+done
+sleep 5
 
 while read -r command; do
     sh -c "$command"
@@ -876,9 +898,15 @@ sudo env PKEXEC_UID="$(id -u)" noctalia-greeter-apply-appearance --sync "$stage"
 rm -rf "$stage"</script>
 
 <script type="text/plain" id="ff-nvim-spec">-- Our preset: this feature's folder, loaded as a local plugin.
--- Its settings are the files in lua/npndz/plugins/.
+-- Its settings are the files in lua/npndz/plugins/, and its options are
+-- lua/npndz/config/options.lua, run when the plugin loads at start-up.
 return {
-  { dir = vim.fn.expand("~/.local/share/npndz_dotfiles/features/neovim"), name = "npndz", import = "npndz.plugins" },
+  {
+    dir = vim.fn.expand("~/.local/share/npndz_dotfiles/features/neovim"),
+    name = "npndz",
+    import = "npndz.plugins",
+    config = function() require("npndz.config.options") end,
+  },
 }</script>
 
 <script type="text/plain" id="ff-nvim-bootstrap">-- Fetches lazy.nvim, the plugin manager, the first time Neovim starts.
@@ -1303,6 +1331,10 @@ const FOLDER = {
     "Installs Noctalia."
    ],
    [
+    "mkdir -p ~/.local/state/noctalia",
+    "Makes Noctalia's own state folder. It is not there before Noctalia has started for the first time."
+   ],
+   [
     "touch ~/.local/state/noctalia/.setup-complete",
     "Creates the marker that makes Noctalia skip its first-start wizard."
    ]
@@ -1581,8 +1613,8 @@ const FOLDER = {
     "Makes sure the command can be run."
    ],
    [
-    "if command -v chromium-browser >/dev/null; then sudo ln -sf ~/.local/share/npndz_dotfiles/features/bitwarden/chromium_policy.json /etc/chromium/policies/managed/npndz_bitwarden.json",
-    "If Chromium is installed: links this feature's `chromium_policy.json` into Chromium's managed policy folder, which makes Chromium install the extension."
+    "if command -v chromium-browser >/dev/null; then sudo mkdir -p /etc/chromium/policies/managed && sudo ln -sf ~/.local/share/npndz_dotfiles/features/bitwarden/chromium_policy.json /etc/chromium/policies/managed/npndz_bitwarden.json",
+    "If Chromium is installed: makes Chromium's managed policy folder, which its package does not create, and links this feature's `chromium_policy.json` into it. That makes Chromium install the extension."
    ],
    [
     "else firefox_add_policy firefox_policy.json; fi",
@@ -1833,8 +1865,8 @@ const FOLDER = {
     "Installs fastfetch."
    ],
    [
-    "[ -e ~/.config/fastfetch/config.jsonc ] || fastfetch --gen-config",
-    "Has fastfetch write its own default config, if it has none. Noctalia's template needs the file to exist."
+    "[ -e ~/.config/fastfetch/config.jsonc ] || fastfetch --gen-config </dev/null",
+    "Has fastfetch write its own default config, if it has none. Noctalia's template needs the file to exist. In a terminal this command opens a settings screen and waits; with nothing to read from (`</dev/null`) it writes the default and returns (tested 2026-11-28, fastfetch 2.68)."
    ]
   ],
   "files": [
@@ -1981,6 +2013,14 @@ const FOLDER = {
  "lazygit": {
   "dir": "lazygit",
   "script": [
+   [
+    "mkdir -p ~/.config/lazygit",
+    "Makes the folder for the user's own lazygit config."
+   ],
+   [
+    "touch ~/.config/lazygit/config.yml",
+    "Creates the user's own lazygit config, empty, if it is not there yet. lazygit refuses to start when a config file it is told to read does not exist (tested 2026-11-28), and the next line tells it to read this one after ours. An empty file is what lazygit itself creates at its first start."
+   ],
    [
     "lazygit_add_config lazygit.yml",
     "lazygit has no import, so this adds a line to `~/.local/state/npndz_dotfiles/bash/config.sh` that tells lazygit to read `~/.local/share/npndz_dotfiles/features/lazygit/lazygit.yml` and then the user's own file."
@@ -2135,8 +2175,8 @@ const GROUPS2 = {
 const RULES = [
   ["later", /^at_first_login /], ["user", /^tell_user /],
   ["greeter", /(noctalia-greeter|\/etc\/greetd|sync_palette|gdm\.service|greetd\.service)/],
-  ["niri", /^(niri_add_config|niri_add_import|touch \S*npndz_dotfiles\/niri\/)/], ["noctalia", /(^noctalia_add_|^touch ~\/\.local\/state\/noctalia|\.config\/noctalia\/palettes)/], ["kitty", /^kitty_add_(config|import)/],
-  ["bash", /^bash_add_(config|import)/], ["nvim", /^(nvim_add_config|nvim_add_import|nvim --headless|touch \S*npndz_dotfiles\/nvim\/)/], ["lazygit", /^lazygit_add_config/],
+  ["niri", /^(niri_add_config|niri_add_import|touch \S*npndz_dotfiles\/niri\/)/], ["noctalia", /(^noctalia_add_|^(touch|mkdir -p) ~\/\.local\/state\/noctalia|\.config\/noctalia\/palettes)/], ["kitty", /^kitty_add_(config|import)/],
+  ["bash", /^bash_add_(config|import)/], ["nvim", /^(nvim_add_config|nvim_add_import|nvim --headless|touch \S*npndz_dotfiles\/nvim\/)/], ["lazygit", /(^lazygit_add_config|\.config\/lazygit)/],
   ["firefox", /(firefox_add_policy|^noctalia firefox-theme)/], ["chromium", /(\/etc\/chromium\/policies|default-web-browser chromium|\/usr\/bin\/chromium-browser)/],
   ["qt6ct", /^set_value qt6ct/], ["claude", /(^set_value claude|claude\.ai\/install)/],
   ["fastfetch", /fastfetch --gen-config/],
@@ -2378,7 +2418,7 @@ const VALUE_FILE = { qt6ct: "~/.config/qt6ct/qt6ct.conf", claude: "~/.claude/set
 // Neovim's config file, as the installer writes it: fetch the plugin manager, then hand it the specs.
 function NVIM_CONFIG(specs) {
   return [`dofile(vim.fn.expand("${SHARE}/neovim/bootstrap.lua"))`, "", 'require("lazy").setup({', "  spec = {", '    { "LazyVim/LazyVim", import = "lazyvim.plugins" },']
-    .concat(specs, ["    -- The user's own, last, so it overrides the preset.", '    { import = "plugins" },', "  },",
+    .concat(specs, ["    -- The user's own, last, so it overrides the preset. Only if they have any.", '    vim.uv.fs_stat(vim.fn.stdpath("config") .. "/lua/plugins") and { import = "plugins" } or nil,', "  },",
                     "  -- Kept out of the user's config folder.", '  lockfile = vim.fn.stdpath("state") .. "/lazy-lock.json",', "})"]).join("\n");
 }
 function NVIM_SPEC(f, file) {
@@ -2489,7 +2529,7 @@ function simulate(picked, amd) {
           { what: what, run: "xdg-settings set default-web-browser chromium-browser.desktop", diffs: [] },
           { what: "Then it notes in the record that this has been done, which is what the line checks before doing it.",
             diffs: [change("record", () => st.record.push("once    chromium  default_browser"))] } ]; }
-      else if (cmd.includes("fastfetch --gen-config")) { row.run = "fastfetch --gen-config"; row.after = [{ path: "~/.config/fastfetch/config.jsonc", note: "new file, written by fastfetch itself: its default settings" }]; }
+      else if (cmd.includes("fastfetch --gen-config")) { row.run = "fastfetch --gen-config </dev/null"; row.after = [{ path: "~/.config/fastfetch/config.jsonc", note: "new file, written by fastfetch itself: its default settings" }]; }
       else if (cmd.startsWith("if command -v chromium-browser")) {
         if (withChromium) row.diffs.push({ path: "/etc/chromium/policies/managed/npndz_bitwarden.json", note: "new link, to `" + src(f, "chromium_policy.json") + "`" });
         else row.skipped = "Skipped: Chromium is not one of the ticked extras.";
@@ -2516,10 +2556,10 @@ function simulate(picked, amd) {
     { cmd: "show_next_steps", what: st.next.length ? "It prints the steps only you can do, collected from the features as they ran, and says to reboot." : "No feature left a step for you. It says to reboot.",
       diffs: st.next.length ? [{ path: path.next, before: text.next(), after: text.next(), whole: true }] : [], quiet: !st.next.length } ] });
   steps.push({ title: "First login: the commands that were waiting run once", sub: "the last part of the install, which had to wait for the desktop", rows: [
-    { cmd: SHARE + "/noctalia/first_login", what: "The desktop comes up from the config files alone. Once Noctalia has started, it runs this script, as its config tells it to.",
+    { cmd: SHARE + "/noctalia/first_login", what: "The desktop comes up from the config files alone. The moment Noctalia starts, it runs this script, as its config tells it to. The script hands over to a copy of itself and returns at once.",
       file: { path: SHARE + "/noctalia/first_login", text: document.getElementById("ff-noctalia-first-login").textContent.trim() },
       parts: [
-        { what: "First it runs each command in the list, in order.", diffs: [{ path: path.first, before: text.first(), after: text.first(), whole: true }] },
+        { what: "The copy first waits, without sending Noctalia anything, until Noctalia has fetched its plugins and community templates: about 20 seconds on a new machine. Then it runs each command in the list, in order.", diffs: [{ path: path.first, before: text.first(), after: text.first(), whole: true }] },
         { what: "Then it removes the list.", diffs: [{ path: path.first, note: "deleted" }] },
         { what: "And it removes its own entry from Noctalia's config, so nothing runs at later logins. The next install puts both back if a feature has something to run.",
           diffs: [change("noctalia", () => { st.noc.hook = false; })] } ] },

@@ -1,0 +1,9 @@
+window-rule {
+    match app-id=r#"^chromium(-browser)?$"#
+    exclude title="^Picture in picture$"
+    open-maximized-to-edges true
+}
+window-rule {
+    match app-id=r#"^chromium(-browser)?$"# title="^Picture in picture$"
+    open-floating true
+}

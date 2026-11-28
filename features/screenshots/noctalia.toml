@@ -1,0 +1,9 @@
+# Screenshot behaviour, and silencing niri's own screenshot notification.
+
+[notification.filter]
+niri_screenshot = { enabled = true, match = "niri", match_content = "Screenshot captured", play_sound = false, save_history = false, show_toast = false }
+
+[shell.screenshot]
+annotate = true
+save_to_file = false
+skip_annotate_on_copy_save = true

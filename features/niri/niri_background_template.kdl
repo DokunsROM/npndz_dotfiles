@@ -1,0 +1,7 @@
+layout {
+    background-color "{{colors.surface.default.hex}}"
+}
+
+overview {
+    backdrop-color "{{colors.surface_container.default.hex}}"
+}

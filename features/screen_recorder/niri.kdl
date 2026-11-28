@@ -1,0 +1,4 @@
+binds {
+    // #"Screenshots and Recording"
+    Mod+R hotkey-overlay-title="Start/Stop Screen Recording" { spawn "noctalia" "msg" "plugin" "noctalia/screen_recorder:service" "all" "toggle"; }
+}

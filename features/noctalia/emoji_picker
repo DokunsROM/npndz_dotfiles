@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Opens the emoji picker, or closes it if it is open.
+#
+# Noctalia's own toggle for the launcher never closes it when a mode such as /emo is
+# given: a second press only re-applies the mode. So this closes whatever attached
+# panel is open, and opens the picker otherwise.
+
+if niri msg layers | grep -q noctalia-attached-panel; then
+    noctalia msg panel-close
+else
+    noctalia msg panel-open launcher /emo
+fi

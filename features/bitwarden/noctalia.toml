@@ -1,0 +1,11 @@
+[plugin_settings."noctalia/bitwarden"]
+fields_open_near_click = true
+fields_placement = "attached"
+fields_position = "auto"
+hide_actions_when_searching = true
+login_open_near_click = true
+login_placement = "attached"
+login_position = "auto"
+unlock_open_near_click = true
+unlock_placement = "attached"
+unlock_position = "auto"

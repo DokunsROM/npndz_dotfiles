@@ -1,0 +1,3 @@
+#!/bin/bash
+# Stands in for sudo in a dry run: notes the command and does nothing.
+echo "sudo $*" >> "$DRY_RUN_LOG"

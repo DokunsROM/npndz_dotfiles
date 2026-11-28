@@ -1,0 +1,6 @@
+binds {
+    // #"Screenshots and Recording"
+    Mod+S hotkey-overlay-title="Screenshot the Window" { spawn "~/.local/share/npndz_dotfiles/features/screenshots/screenshot_window"; }
+    Mod+Shift+S hotkey-overlay-title="Screenshot a Region" { spawn "noctalia" "msg" "screenshot-region"; }
+    Mod+Ctrl+S hotkey-overlay-title="Screenshot the Screen" { spawn "noctalia" "msg" "screenshot-fullscreen"; }
+}

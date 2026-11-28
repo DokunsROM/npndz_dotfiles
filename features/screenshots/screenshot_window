@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Screenshot the focused window, then open it in Noctalia's annotator,
+# so this key behaves like the region and screen keys.
+#
+# Noctalia's own window capture does not work on niri, so niri takes the
+# shot and Noctalia only annotates it.
+
+shot="$XDG_RUNTIME_DIR/window-shot.png"
+rm -f "$shot"
+
+niri msg action screenshot-window --path "$shot" || exit 1
+
+# niri writes the file a moment after the command returns: wait up to 3 seconds.
+for _ in $(seq 30); do
+    [ -s "$shot" ] && break
+    sleep 0.1
+done
+sleep 0.1
+
+# niri plays no capture sound of its own.
+pw-play /usr/share/sounds/freedesktop/stereo/screen-capture.oga &
+
+noctalia msg annotate "$shot"

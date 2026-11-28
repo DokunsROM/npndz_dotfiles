@@ -1,0 +1,4 @@
+binds {
+    // #"Screenshots and Recording"
+    Mod+Shift+C hotkey-overlay-title="Pick a Color" { spawn "noctalia" "msg" "plugin" "oldirtty/color_picker:service" "all" "pick"; }
+}

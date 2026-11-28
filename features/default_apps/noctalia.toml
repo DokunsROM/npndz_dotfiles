@@ -1,0 +1,4 @@
+[plugin_settings."thaer99ob/default-apps"]
+manager_open_near_click = true
+manager_placement = "attached"
+manager_position = "auto"

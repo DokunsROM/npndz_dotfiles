@@ -1,0 +1,88 @@
+// Off unless written.
+input {
+    keyboard {
+        numlock
+    }
+    touchpad {
+        tap
+        natural-scroll
+    }
+}
+
+layout {
+    gaps 0
+    center-focused-column "on-overflow"
+    always-center-single-column
+    focus-ring { off; }
+    // "on" has to be written: in a file loaded through an include,
+    // a border section without it leaves the border off.
+    border {
+        on
+        width 2
+    }
+}
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+prefer-no-csd
+
+gestures {
+    hot-corners { off; }
+}
+
+binds {
+    // #"Apps and Panels"
+    // Opens whatever the default browser is.
+    Mod+B hotkey-overlay-title="Open Browser" { spawn-sh r#"gtk-launch "$(xdg-settings get default-web-browser)""#; }
+
+    // #"Focus"
+    // Alt+Tab is left unbound, so niri's built-in recent-windows switcher handles it.
+    Mod+H hotkey-overlay-title="Focus Column Left" { focus-column-left; }
+    Mod+J hotkey-overlay-title="Focus Window Down" { focus-window-or-workspace-down; }
+    Mod+K hotkey-overlay-title="Focus Window Up" { focus-window-or-workspace-up; }
+    Mod+L hotkey-overlay-title="Focus Column Right" { focus-column-right; }
+    Mod+Left hotkey-overlay-title="Focus Column Left" { focus-column-left; }
+    Mod+Down hotkey-overlay-title="Focus Window Down" { focus-window-or-workspace-down; }
+    Mod+Up hotkey-overlay-title="Focus Window Up" { focus-window-or-workspace-up; }
+    Mod+Right hotkey-overlay-title="Focus Column Right" { focus-column-right; }
+    Mod+Tab hotkey-overlay-title="Toggle Overview" repeat=false { toggle-overview; }
+
+    // #"Move"
+    Mod+Ctrl+H hotkey-overlay-title="Move Column Left" { move-column-left; }
+    Mod+Ctrl+J hotkey-overlay-title="Move Window Down" { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+K hotkey-overlay-title="Move Window Up" { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+L hotkey-overlay-title="Move Column Right" { move-column-right; }
+    Mod+Ctrl+Left hotkey-overlay-title="Move Column Left" { move-column-left; }
+    Mod+Ctrl+Down hotkey-overlay-title="Move Window Down" { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+Up hotkey-overlay-title="Move Window Up" { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+Right hotkey-overlay-title="Move Column Right" { move-column-right; }
+    Mod+Shift+H hotkey-overlay-title="Stack or Unstack Window Left" { consume-or-expel-window-left; }
+    Mod+Shift+L hotkey-overlay-title="Stack or Unstack Window Right" { consume-or-expel-window-right; }
+    Mod+Shift+Left hotkey-overlay-title="Stack or Unstack Window Left" { consume-or-expel-window-left; }
+    Mod+Shift+Right hotkey-overlay-title="Stack or Unstack Window Right" { consume-or-expel-window-right; }
+
+    // #"Window"
+    Mod+Q hotkey-overlay-title="Close Window" repeat=false { close-window; }
+    Mod+F hotkey-overlay-title="Maximize Window" { maximize-window-to-edges; }
+    Mod+Shift+F hotkey-overlay-title="Fullscreen Window" { fullscreen-window; }
+    Mod+C hotkey-overlay-title="Center Column" { center-column; }
+    Mod+Minus hotkey-overlay-title="Decrease Column Width" { set-column-width "-10%"; }
+    Mod+Equal hotkey-overlay-title="Increase Column Width" { set-column-width "+10%"; }
+    Mod+Shift+Minus hotkey-overlay-title="Decrease Window Height" { set-window-height "-10%"; }
+    Mod+Shift+Equal hotkey-overlay-title="Increase Window Height" { set-window-height "+10%"; }
+    Mod+T hotkey-overlay-title="Toggle Floating" { toggle-window-floating; }
+    Mod+Shift+T hotkey-overlay-title="Focus Floating or Tiled" { switch-focus-between-floating-and-tiling; }
+
+    // #"Audio and Media"
+    XF86AudioPlay hotkey-overlay-title="Play / Pause" allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioStop hotkey-overlay-title="Stop Playback" allow-when-locked=true { spawn "playerctl" "stop"; }
+    XF86AudioPrev hotkey-overlay-title="Previous Track" allow-when-locked=true { spawn "playerctl" "previous"; }
+    XF86AudioNext hotkey-overlay-title="Next Track" allow-when-locked=true { spawn "playerctl" "next"; }
+
+    // #"System"
+    Mod+Shift+P hotkey-overlay-title="Turn Monitors Off" { power-off-monitors; }
+    Mod+Escape hotkey-overlay-title="Toggle Shortcut Inhibiting" allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+    Mod+Shift+E hotkey-overlay-title="Quit niri" { quit; }
+}

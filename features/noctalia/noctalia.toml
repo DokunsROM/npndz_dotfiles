@@ -1,0 +1,166 @@
+[shell]
+circular_avatar = false
+corner_radius_scale = 0.0
+font_family = "JetBrains Mono"
+panel_anchor_bar = "default"
+polkit_agent = true
+settings_expand_all_groups = true
+show_close_buttons = false
+
+[shell.animation]
+speed = 1.5
+
+# Zero opacity hides every shadow: bars, panels, tooltips. Tested on screen.
+[shell.shadow]
+alpha = 0.0
+
+[bar]
+order = [ "default", "workspaces", "taskbar" ]
+
+[bar.default]
+center = [ "media" ]
+end = [ "tray", "bluetooth", "network", "volume", "brightness", "battery", "power_profile", "session" ]
+margin_ends = 0
+start = [ "clock", "recorder", "input_volume" ]
+thickness = 24
+widget_spacing = 14
+
+[bar.taskbar]
+center = [ "taskbar" ]
+end = []
+hover_highlight = false
+margin_ends = 0
+position = "bottom"
+start = []
+thickness = 24
+widget_spacing = 14
+
+[bar.workspaces]
+# Square ends on the workspace pills. The global corner setting does not reach these.
+capsule_radius = 0
+center = [ "workspaces" ]
+end = []
+hover_highlight = false
+margin_ends = 0
+padding = 0
+position = "left"
+show_tooltip = false
+start = []
+thickness = 12
+
+[widget.bluetooth]
+hide_when_no_connected_device = true
+show_label = true
+
+[widget.clock]
+format = "{:%a %d - %-I:%M %p}"
+
+[widget.input_volume]
+hide_when_inactive = true
+icon_color = "error"
+mute_color = "on_surface"
+show_label = false
+
+[widget.media]
+artist_first = true
+hide_when_no_media = true
+show_progress = true
+title_scroll = "on_hover"
+
+[widget.media.actions]
+left = "media toggle"
+right = "panel-open control-center media"
+
+[widget.taskbar]
+inactive_opacity = 0.3
+item_spacing = 14
+only_active_workspace = true
+show_active_indicator = false
+show_window_title = true
+window_title_max_width = 150
+
+[widget.workspaces]
+active_pill_size = 8.0
+change_color_on_hover = false
+focused_color = "on_surface"
+hide_when_empty = true
+inactive_pill_size = 8.0
+occupied_color = "outline_variant"
+pill_scale = 0.4
+show_labels = false
+
+[shell.launcher]
+app_grid = true
+categories = false
+compact = true
+layout = "simple"
+show_app_actions = true
+
+[shell.launcher.providers.calculator]
+global = true
+
+[shell.launcher.providers.emoji]
+global = false
+
+[shell.launcher.providers.panels]
+global = false
+prefix = "p"
+
+[shell.launcher.providers.session]
+global = false
+
+[control_center]
+shortcuts = []
+show_avatar_border = false
+sidebar = "full"
+sidebar_section = "none"
+width = 800
+
+[control_center.calendar]
+hide_past_events = true
+past_events_threshold_minutes = 0
+
+[control_center.media]
+show_visualizer = false
+
+[shell.panel]
+borders = false
+clipboard_placement = "attached"
+clipboard_position = "auto"
+control_center_position = "center"
+launcher_placement = "attached"
+launcher_position = "auto"
+list_item_background = true
+open_near_click_control_center = true
+open_near_click_session = true
+polkit_placement = "attached"
+polkit_position = "auto"
+
+[notification]
+background_opacity = 1.0
+
+[osd]
+background_opacity = 1.0
+
+[audio]
+enable_overdrive = true
+
+[battery]
+warning_threshold = 30
+
+[bluetooth]
+connect_when_enabled = true
+connection_notifications = true
+
+[calendar]
+dedupe_events = true
+enabled = true
+
+[keybinds]
+down = [ "Down", "Ctrl+j" ]
+left = [ "Left", "Ctrl+h" ]
+right = [ "Right", "Ctrl+l" ]
+up = [ "Up", "Ctrl+k" ]
+
+[wallpaper]
+enabled = false
