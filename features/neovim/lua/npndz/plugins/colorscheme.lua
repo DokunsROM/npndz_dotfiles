@@ -126,10 +126,14 @@ local function options(p)
 
     on_colors = function(c)
       -- Surface roles.
-      c.bg_sidebar = p.surface_container_low -- explorer: navigation drawer
-      c.bg_float = p.surface_container_low -- floating windows: the same panel step as the explorer
-      c.bg_popup = p.surface_container -- completion menu: menu
-      c.bg_statusline = p.surface_container -- status line: bottom bar
+      -- Explorer: navigation drawer
+      c.bg_sidebar = p.surface_container_low
+      -- Floating windows: the same panel step as the explorer
+      c.bg_float = p.surface_container_low
+      -- Completion menu: menu
+      c.bg_popup = p.surface_container
+      -- Status line: bottom bar
+      c.bg_statusline = p.surface_container
       c.fg_sidebar = p.on_surface
       c.fg_float = p.on_surface
       c.border = p.outline_variant
@@ -181,8 +185,10 @@ local function options(p)
 
       -- Rows and selection. `hover` is an accent in many Noctalia themes, so
       -- it is only used together with its own text colour, `on_hover`.
-      hl.CursorLine = { bg = p.surface_container } -- hovered row
-      hl.Visual = { fg = p.on_primary, bg = p.primary } -- the terminal selection
+      -- Hovered row
+      hl.CursorLine = { bg = p.surface_container }
+      -- The terminal selection
+      hl.Visual = { fg = p.on_primary, bg = p.primary }
       -- The row the cursor is on in a list (pickers, the explorer): the hover
       -- background only. Setting a text colour too would paint over the colours
       -- within the row, the matched characters among them.
@@ -278,7 +284,8 @@ return {
         -- the options (icons, markdown, plugin status marks).
         require("tokyonight.colors").styles.noctalia = function()
           return {
-            bg = p.surface, -- the file: the terminal background
+            -- The file: the terminal background
+            bg = p.surface,
             bg_dark = p.surface_container_low,
             bg_dark1 = p.surface_container_low,
             bg_highlight = p.surface_container,

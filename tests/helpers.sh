@@ -55,7 +55,8 @@ printf 'alias x=y\n' > ~/.bashrc
 bash_add_import
 check "bash: import goes at the end"                         is "$(tail -1 ~/.bashrc)" '. "$HOME/.local/state/npndz_dotfiles/bash/config.sh"'
 check "bash: the user's line stays"                          is "$(head -1 ~/.bashrc)" 'alias x=y'
-: > "$RECORD"; printf 'alias x=y' > ~/.bashrc          # no newline at the end of the file
+# No newline at the end of the file
+: > "$RECORD"; printf 'alias x=y' > ~/.bashrc
 bash_add_import
 check "bash, no final newline: the user's last line is intact" is "$(head -1 ~/.bashrc)" 'alias x=y'
 check "bash, no final newline: ours is a line of its own"    is "$(sed -n 2p ~/.bashrc)" '. "$HOME/.local/state/npndz_dotfiles/bash/config.sh"'
@@ -80,17 +81,20 @@ toml_ok() { python3 -c 'import tomllib, sys; tomllib.load(open(sys.argv[1], "rb"
 includes() { python3 -c 'import tomllib, sys; print(" ".join(tomllib.load(open(sys.argv[1], "rb"))["include"]["files"]))' "$1"; }
 mine=~/.config/noctalia/config.toml
 
-: > "$RECORD"; printf '[include]\n  files = [ "mine.toml" ]\n' > $mine          # the key is indented
+# The key is indented
+: > "$RECORD"; printf '[include]\n  files = [ "mine.toml" ]\n' > $mine
 noctalia_add_import
 check "noctalia, indented list: still valid TOML"            toml_ok $mine
 check "noctalia, indented list: ours joins it"               is "$(includes $mine)" "~/.local/state/npndz_dotfiles/noctalia/config.toml mine.toml"
 
-: > "$RECORD"; printf '[other]\nfiles = [ "x" ]\n\n[include]\nfiles = [ "mine.toml" ]\n' > $mine   # another table has a files key
+# Another table has a files key
+: > "$RECORD"; printf '[other]\nfiles = [ "x" ]\n\n[include]\nfiles = [ "mine.toml" ]\n' > $mine
 noctalia_add_import
 check "noctalia, a files key in another table: that one is untouched" is "$(sed -n 2p $mine)" 'files = [ "x" ]'
 check "noctalia, a files key in another table: ours is in [include]" is "$(includes $mine)" "~/.local/state/npndz_dotfiles/noctalia/config.toml mine.toml"
 
-: > "$RECORD"; printf '[include]\nfiles = [\n    "mine.toml",\n]\n' > $mine          # a list over several lines
+# A list over several lines
+: > "$RECORD"; printf '[include]\nfiles = [\n    "mine.toml",\n]\n' > $mine
 noctalia_add_import
 check "noctalia, a list over several lines: ours joins it"   is "$(includes $mine)" "~/.local/state/npndz_dotfiles/noctalia/config.toml mine.toml"
 
@@ -102,7 +106,8 @@ for form in 'include = { files = [ "mine.toml" ] }' 'include.files = [ "mine.tom
     check "noctalia, includes on one line: they are told"    grep -q 'Noctalia: your' "$state/next_steps"
 done
 
-: > "$RECORD"; printf '[include]\nfiles = [ "mine.toml" ]\n' > ~/real_noctalia.toml; ln -sf ~/real_noctalia.toml $mine   # their file is a link
+# Their file is a link
+: > "$RECORD"; printf '[include]\nfiles = [ "mine.toml" ]\n' > ~/real_noctalia.toml; ln -sf ~/real_noctalia.toml $mine
 noctalia_add_import
 check "noctalia, the config is a link: it is still a link"   test -L $mine
 check "noctalia, the config is a link: the real file got it" is "$(includes ~/real_noctalia.toml)" "~/.local/state/npndz_dotfiles/noctalia/config.toml mine.toml"

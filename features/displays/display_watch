@@ -97,7 +97,8 @@ def save_displays(outs):
     tmp = DISPLAYS + ".tmp"
     with open(tmp, "w") as f:
         f.write(new)
-    os.replace(tmp, DISPLAYS)       # niri never sees a half-written file
+    # Niri never sees a half-written file
+    os.replace(tmp, DISPLAYS)
 
 
 taskbar_last = None
@@ -157,7 +158,8 @@ def main():
             if ready:
                 chunk = os.read(fd, 65536)
                 if not chunk:
-                    break               # the stream ended: niri is restarting or gone
+                    # The stream ended: niri is restarting or gone
+                    break
                 buf += chunk
                 *lines, buf = buf.split(b"\n")
                 if not any(k in line for line in lines
@@ -171,7 +173,8 @@ def main():
             look()
         stream.wait()
         if not look():
-            return 0                    # niri is gone
+            # Niri is gone
+            return 0
         time.sleep(5)
 
 

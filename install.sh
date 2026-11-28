@@ -96,8 +96,12 @@ done
 # Up/Down or j/k move, Space ticks, a ticks all, n clears, Enter accepts.
 choose_extras() {
     local count=${#EXTRAS[@]}
-    local at=0                  # the row the cursor is on
-    local first=1               # 1 until the list has been drawn once
+    # The row the cursor is on.
+    local at=0
+
+    # 1 until the list has been drawn once.
+    local first=1
+
     local i key rest mark
 
     # One entry per extra, in the manifest's order.
@@ -158,12 +162,15 @@ choose_extras() {
         fi
 
         case "$key" in
-            k|$'\e[A') at=$(( (at + count - 1) % count )) ;;       # up, wrapping round
-            j|$'\e[B') at=$(( (at + 1) % count )) ;;               # down, wrapping round
+            # Up, wrapping round to the last row.
+            k|$'\e[A') at=$(( (at + count - 1) % count )) ;;
+            # Down, wrapping round to the first row.
+            j|$'\e[B') at=$(( (at + 1) % count )) ;;
             ' ') on[at]=$(( 1 - on[at] )) ;;
             a) for ((i = 0; i < count; i++)); do on[i]=1; done ;;
             n) for ((i = 0; i < count; i++)); do on[i]=0; done ;;
-            '') break ;;                                            # Enter
+            # Enter.
+            '') break ;;
         esac
     done
 

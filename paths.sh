@@ -5,14 +5,23 @@
 # read: the repo's address and where it is fetched to. Those are at the top of
 # install.sh. REPO below has to say the same as the one there.
 
-REPO=~/.local/share/npndz_dotfiles       # the repo; an install never writes into it
-STATE=~/.local/state/npndz_dotfiles      # what the installer and our scripts write
+# The repo. An install never writes into it.
+REPO=~/.local/share/npndz_dotfiles
 
-# The installer's own files.
-RECORD=$STATE/record                     # what it has done to files it does not own
-EXTRAS_PICKED=$STATE/extras              # the extras ticked at the last install
-FIRST_LOGIN=$STATE/first_login           # commands waiting for the first login
-NEXT_STEPS=$STATE/next_steps             # steps left for the user, shown at the end
+# What the installer and our scripts write.
+STATE=~/.local/state/npndz_dotfiles
+
+# What the installer has done to files it does not own.
+RECORD=$STATE/record
+
+# The extras ticked at the last install.
+EXTRAS_PICKED=$STATE/extras
+
+# Commands waiting for the first login.
+FIRST_LOGIN=$STATE/first_login
+
+# Steps left for the user, shown when the install ends.
+NEXT_STEPS=$STATE/next_steps
 
 # One pair per program that can import:
 #   _CONFIG  the file we write, which brings in the features' files

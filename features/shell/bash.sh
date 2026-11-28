@@ -1,10 +1,16 @@
 # eza in place of ls (same aliases as CachyOS's shell config).
 if command -v eza >/dev/null 2>&1; then
-    alias ls='eza -al --color=always --group-directories-first --icons=always'  # all files, long format
-    alias la='eza -a --color=always --group-directories-first --icons=always'   # all files
-    alias ll='eza -l --color=always --group-directories-first --icons=always'   # long format
-    alias lt='eza -aT --color=always --group-directories-first --icons=always'  # tree
-    alias l.="eza -a | grep -e '^\.'"                                           # dotfiles only
+
+    # All files, long format
+    alias ls='eza -al --color=always --group-directories-first --icons=always'
+    # All files
+    alias la='eza -a --color=always --group-directories-first --icons=always'
+    # Long format
+    alias ll='eza -l --color=always --group-directories-first --icons=always'
+    # Tree
+    alias lt='eza -aT --color=always --group-directories-first --icons=always'
+    # Dotfiles only
+    alias l.="eza -a | grep -e '^\.'"
 fi
 
 # Go up one to five folders.
@@ -38,10 +44,15 @@ backup() {
 HISTTIMEFORMAT='%F %T '
 
 # Packages (dnf versions of CachyOS's pacman aliases).
-alias update='sudo dnf upgrade'                    # upgrade everything
-alias cleanup='sudo dnf autoremove'                # remove dependencies nothing needs any more
-alias rip='rpm -qa --last | head -200 | nl'        # 200 most recently installed packages, newest first
-alias big="rpm -qa --queryformat '%{SIZE}\t%{NAME}\n' | sort -n | awk -F'\t' '{printf \"%8.1f MB\t%s\n\", \$1/1048576, \$2}' | nl"   # installed packages by size, largest last
+
+# Upgrade everything
+alias update='sudo dnf upgrade'
+# Remove dependencies nothing needs any more
+alias cleanup='sudo dnf autoremove'
+# 200 most recently installed packages, newest first
+alias rip='rpm -qa --last | head -200 | nl'
+# Installed packages by size, largest last
+alias big="rpm -qa --queryformat '%{SIZE}\t%{NAME}\n' | sort -n | awk -F'\t' '{printf \"%8.1f MB\t%s\n\", \$1/1048576, \$2}' | nl"
 
 # fzf keys: Ctrl+R history search, Ctrl+T insert a file path, Alt+C cd into a folder.
 if [[ $- == *i* ]] && command -v fzf >/dev/null 2>&1; then
