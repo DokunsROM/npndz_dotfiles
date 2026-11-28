@@ -54,20 +54,35 @@ done < "$FIRST_LOGIN"
 rm "$FIRST_LOGIN"
 sed -i '/^\[hooks\]$/,/^\]$/d' "$NOCTALIA_CONFIG"
 
-# The steps left for the user were printed when the install ended, in a
-# terminal that the reboot has since closed. Show them again now, in a terminal
-# that stays open as a shell, so the commands among them can be run there.
-# NPNDZ_NO_GREETING keeps that shell from printing its system summary under
-# the list.
-# Not when this same list was shown before: installing again queues this
-# script again, and steps already seen should not come back.
+# The lines that failed and the steps left for the user were printed when the
+# install ended, in a terminal that the reboot has since closed. Put together
+# here, they are shown again below.
+showing=$(mktemp)
+
+if [ -s "$FAILED" ]; then
+    printf '\nThese lines failed during the install. Run the installer again once the cause is fixed:\n'
+    sed 's/^/  - /' "$FAILED"
+fi >> "$showing"
+
+if [ -s "$NEXT_STEPS" ]; then
+    printf '\nLeft for you:\n'
+    cat "$NEXT_STEPS"
+fi >> "$showing"
+
+# They go into a terminal that stays open as a shell, so the commands among
+# them can be run there. NPNDZ_NO_GREETING keeps that shell from printing its
+# system summary underneath.
+# Not when this same text was shown before: installing again queues this
+# script again, and what was already seen should not come back.
 ready="The desktop is ready."
 
-if [ -s "$NEXT_STEPS" ] && ! cmp -s "$NEXT_STEPS" "$NEXT_STEPS_SHOWN" && command -v kitty >/dev/null; then
-    setsid -f env NPNDZ_NO_GREETING=1 kitty --title "Left for you" sh -c 'printf "\nLeft for you:\n"; cat "$1"; echo; exec bash' sh "$NEXT_STEPS" >/dev/null 2>&1
-    cp "$NEXT_STEPS" "$NEXT_STEPS_SHOWN"
-    ready="The desktop is ready. The steps left for you are in the terminal that just opened."
+if [ -s "$showing" ] && ! cmp -s "$showing" "$SHOWN_AT_LOGIN" && command -v kitty >/dev/null; then
+    cp "$showing" "$SHOWN_AT_LOGIN"
+    setsid -f env NPNDZ_NO_GREETING=1 kitty --title "Left for you" sh -c 'cat "$1"; echo; exec bash' sh "$SHOWN_AT_LOGIN" >/dev/null 2>&1
+    ready="The desktop is ready. What is left for you is in the terminal that just opened."
 fi
+
+rm -f "$showing"
 
 # Done: the notice from the start is replaced.
 notify-send ${notice:+--replace-id="$notice"} --app-name=npndz_dotfiles "Setup finished" "$ready"

@@ -128,17 +128,18 @@ mkdir -p "$STATE"
 # swapped in after the last feature: see utils/configs.sh.
 start_configs
 
-# These two are collected again as the features run.
-rm -f "$FIRST_LOGIN" "$NEXT_STEPS"
+# These three are collected again as the features run.
+rm -f "$FIRST_LOGIN" "$NEXT_STEPS" "$FAILED"
 
 # The record is kept from install to install.
 touch "$RECORD"
 
 # ----------------------------------------------------------------- features
 
-# The lines that failed, for the summary at the end. A file, not a variable:
-# each feature runs in a shell of its own, which cannot change a variable here.
-FAILED=$(mktemp)
+# The lines that fail are noted in $FAILED, for the summary at the end and for
+# the first login. A file, not a variable: each feature runs in a shell of its
+# own, which cannot change a variable here. There is no such file when nothing
+# failed.
 
 # run_feature <folder>
 # Runs the script in one of the manifest's folders, from inside that folder,
@@ -220,7 +221,6 @@ show_next_steps() {
 }
 
 show_next_steps
-rm -f "$FAILED"
 
 }
 

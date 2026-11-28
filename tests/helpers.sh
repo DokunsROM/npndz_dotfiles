@@ -189,7 +189,14 @@ finish_configs
 check "at the end the new one is in place"                   grep -q 'features/niri/niri.kdl' "$NIRI_CONFIG"
 check "and nothing of the old one is left"                   fails grep -q old "$NIRI_CONFIG"
 check "no .new file is left behind"                          is "$(ls "$STATE"/*/*.new.* 2>/dev/null)" ""
+
+rm -f "$BASH_CONFIG"
+before=$(cat "$NIRI_CONFIG")
 start_configs
+check "a first install: a config that does not exist yet is put in place" test -e "$BASH_CONFIG"
+check "and it is empty"                                      is "$(cat "$BASH_CONFIG")" ""
+check "one that is in use is left as it was"                 is "$(cat "$NIRI_CONFIG")" "$before"
+check "the import in the user's file then has a file to read" bash -c ". \"$BASH_CONFIG\""
 
 echo "A helper called wrongly says so, and changes nothing"
 : > "$(new_config "$NOCTALIA_CONFIG")"; rm -f "$FIRST_LOGIN" "$NEXT_STEPS"; : > "$RECORD"

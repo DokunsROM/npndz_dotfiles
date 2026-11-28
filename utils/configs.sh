@@ -6,6 +6,12 @@
 # install on a config that is only partly there. So each file is built beside
 # the real one, under another name, and takes its place only when every
 # feature has run. The helpers write to the new file.
+#
+# On a first install there is no "one in use" yet, but a feature may point a
+# program at it before the install ends: the shell feature adds its import to
+# ~/.bashrc, and every terminal opened from then on reads it. A file is in
+# place before anything is told to load it, so the real one is created, empty,
+# when the install starts. An empty file is valid for every program here.
 
 # new_config <config file>
 # Prints the name a config file is built under: config.kdl -> config.new.kdl.
@@ -15,13 +21,18 @@ new_config() {
     echo "${1%.*}.new.${1##*.}"
 }
 
-# start_configs: starts each program's new config file from empty.
+# start_configs: starts each program's new config file from empty, and puts an
+# empty one in place where there is none in use yet.
 start_configs() {
     local config
 
     for config in "${CONFIGS[@]}"; do
         mkdir -p "${config%/*}"
         : > "$(new_config "$config")"
+
+        if [ ! -e "$config" ]; then
+            : > "$config"
+        fi
     done
 }
 
