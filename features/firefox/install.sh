@@ -1,4 +1,3 @@
-# Firefox. Run by install.sh, from this folder.
 niri_add_config
 firefox_add_policy policy.json
 noctalia_add_theme_template community pywalfox

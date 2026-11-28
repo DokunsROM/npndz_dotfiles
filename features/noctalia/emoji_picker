@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Opens the emoji picker, or closes it if it is open.
 #
 # Noctalia's own toggle for the launcher never closes it when a mode such as /emo is

@@ -1,4 +1,3 @@
-# fastfetch greeting. Run by install.sh, from this folder.
 bash_add_config
 noctalia_add_theme_template community fastfetch
 sudo dnf install -y fastfetch

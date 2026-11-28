@@ -34,14 +34,11 @@ if [ "$(id -u)" -eq 0 ]; then
     exit 1
 fi
 
-# /etc/os-release names the system; its ID is "fedora" on Fedora. Reading it
-# inside $( ) keeps its other variables out of this script.
 if [ "$(. /etc/os-release && echo "$ID")" != fedora ]; then
     echo "This setup is for Fedora only." >&2
     exit 1
 fi
 
-# /dev/tty is the keyboard and screen of the terminal this runs in.
 if [ ! -r /dev/tty ]; then
     echo "The installer asks questions and needs a terminal." >&2
     exit 1
@@ -49,9 +46,9 @@ fi
 
 # ------------------------------------------------------------ fetch the repo
 
-# Is this file the installed copy, $REPO/install.sh? When piped from curl it
-# is not a file at all, and BASH_SOURCE is empty. readlink -f gives a path in
-# its plainest form, so the same file reached two ways still compares equal.
+# Is this file the installed copy, $REPO/install.sh? Piped from curl it is not
+# a file at all. Run from a working copy it is a file, but a different one. In
+# both cases the repo is fetched and its own copy takes over.
 this_file=$(readlink -f "${BASH_SOURCE[0]:-}")
 installed_copy=$(readlink -f "$REPO/install.sh")
 
@@ -59,33 +56,31 @@ if [ "$this_file" != "$installed_copy" ]; then
     echo "Fetching npndz_dotfiles into $REPO"
 
     if [ -d "$REPO/.git" ]; then
-        # Already there: update it. --ff-only refuses to merge, so a copy
-        # that was changed by hand stops here instead of being mixed up.
+        # --ff-only: a copy that was changed by hand stops here instead of
+        # being merged into something neither side wrote.
         git -C "$REPO" pull --ff-only
     else
         git clone "$REPO_URL" "$REPO"
     fi
 
-    # $? is how the git command above ended: 0 is success.
     if [ $? -ne 0 ]; then
         echo "Could not fetch the repo." >&2
         exit 1
     fi
 
-    # Hand over to the copy in the repo. exec replaces this script with it;
-    # </dev/tty makes it read your typing, not the rest of the piped download.
+    # Hand over to the copy in the repo, reading from the keyboard: this
+    # script's own input may be the rest of the piped download.
     exec bash "$REPO/install.sh" </dev/tty
 fi
 
-# Run from the repo, but with something other than a terminal as its input
-# (-t 0 asks "is the input a terminal?"): start again, reading the keyboard.
+# Same again if the installed copy was started with something other than a
+# terminal as its input.
 if [ ! -t 0 ]; then
     exec bash "$REPO/install.sh" </dev/tty
 fi
 
 cd "$REPO" || exit 1
 
-# Load where things live, the two lists (BASE and EXTRAS), and every helper.
 source paths.sh
 source manifest.sh
 for helper_file in utils/*.sh; do
@@ -100,7 +95,7 @@ done
 # start ticked.
 # Up/Down or j/k move, Space ticks, a ticks all, n clears, Enter accepts.
 choose_extras() {
-    local count=${#EXTRAS[@]}   # how many extras there are
+    local count=${#EXTRAS[@]}
     local at=0                  # the row the cursor is on
     local first=1               # 1 until the list has been drawn once
     local i key rest mark
@@ -109,11 +104,9 @@ choose_extras() {
     local -a dir label note on
 
     for ((i = 0; i < count; i++)); do
-        # An entry reads "folder|label|note": split it at the | signs.
+        # An entry reads "folder|label|note".
         IFS='|' read -r "dir[i]" "label[i]" "note[i]" <<<"${EXTRAS[i]}"
 
-        # Ticked if the last install noted it. (-x: the whole line matches.
-        # -s: say nothing if the file is not there.)
         if grep -qsx "${dir[i]}" "$EXTRAS_PICKED"; then
             on[i]=1
         else
@@ -123,18 +116,18 @@ choose_extras() {
 
     printf '\n\033[1mExtras\033[0m  (Up/Down move, Space ticks, a all, n none, Enter accepts)\n\n'
 
-    # The \033[... pieces are instructions to the terminal, not text:
+    # The \033[... pieces below are instructions to the terminal, not text:
     #   \033[?25l  hide the cursor       \033[?25h  show it again
     #   \033[1m    bold                  \033[2m    dim       \033[0m  back to normal
     #   \033[5A    move up 5 lines       \033[K     clear the line
     printf '\033[?25l'
 
-    # Should the script be stopped here (Ctrl+C), show the cursor again.
+    # If the script is stopped here (Ctrl+C), the cursor comes back.
     trap 'printf "\033[?25h"' EXIT
 
     while :; do
-        # Every time but the first: go back up to the top of the list, so the
-        # new drawing replaces the old one.
+        # The list is redrawn in place: every time but the first, move back
+        # up to its top first.
         if [ "$first" -eq 0 ]; then
             printf '\033[%dA' "$count"
         fi
@@ -147,19 +140,17 @@ choose_extras() {
             fi
 
             if [ "$i" -eq "$at" ]; then
-                # The row the cursor is on: bold, with its note beside it.
                 printf '\r\033[K\033[1m> [%s] %s\033[0m  \033[2m%s\033[0m\n' "$mark" "${label[i]}" "${note[i]}"
             else
                 printf '\r\033[K  [%s] %s\n' "$mark" "${label[i]}"
             fi
         done
 
-        # Wait for one key. (-s: do not show it. -n1: one character.)
         IFS= read -rsn1 key || break
 
-        # An arrow key arrives as three characters: Escape (written $'\e'),
-        # then "[A" for Up or "[B" for Down. After an Escape, read the two that
-        # follow and join them on, so the key reads as one thing below.
+        # An arrow key arrives as three characters: Escape, then "[A" for Up
+        # or "[B" for Down. After an Escape, read the two that follow and join
+        # them on, so the key reads as one thing below.
         if [ "$key" = $'\e' ]; then
             rest=''
             IFS= read -rsn2 -t 0.05 rest || true
@@ -169,7 +160,7 @@ choose_extras() {
         case "$key" in
             k|$'\e[A') at=$(( (at + count - 1) % count )) ;;       # up, wrapping round
             j|$'\e[B') at=$(( (at + 1) % count )) ;;               # down, wrapping round
-            ' ') on[at]=$(( 1 - on[at] )) ;;                        # Space: tick or untick
+            ' ') on[at]=$(( 1 - on[at] )) ;;
             a) for ((i = 0; i < count; i++)); do on[i]=1; done ;;
             n) for ((i = 0; i < count; i++)); do on[i]=0; done ;;
             '') break ;;                                            # Enter
@@ -189,13 +180,13 @@ choose_extras() {
     done
 }
 
-cat <<EOF
+cat <<EOT
 
 npndz_dotfiles
 --------------
 A niri + Noctalia desktop on Fedora. Every machine gets the ${#BASE[@]} base
 features; the extras below are yours to choose.
-EOF
+EOT
 
 choose_extras
 
@@ -212,8 +203,7 @@ fi
 
 echo
 
-# If nothing can be read (Ctrl+D, or the terminal went away), that is not a
-# yes: read fails, and the install stops.
+# Nothing to read (Ctrl+D, or the terminal went away) is not a yes.
 if ! read -r -p "    Proceed? [Y/n] " go; then
     echo
     echo "    Nothing was changed."
@@ -229,8 +219,7 @@ case "${go:-y}" in
         ;;
 esac
 
-# Note the ticked extras, one per line, so a later run starts with the same
-# ones ticked. The file is emptied first, and stays empty if none are ticked.
+# Note the ticked extras, so a later run starts with the same ones ticked.
 mkdir -p "$STATE"
 : > "$EXTRAS_PICKED"
 if [ ${#PICKED[@]} -gt 0 ]; then
@@ -248,17 +237,14 @@ start_configs() {
     local config
 
     for config in "${CONFIGS[@]}"; do
-        # ${config%/*} is the path without its file name: the program's folder.
         mkdir -p "${config%/*}"
-
-        # ": >" empties the file, creating it if it is not there.
         : > "$config"
     done
 
     # These two are collected again as the features run.
     rm -f "$FIRST_LOGIN" "$NEXT_STEPS"
 
-    # The record is kept from install to install; only make sure it exists.
+    # The record is kept from install to install.
     touch "$RECORD"
 }
 
@@ -266,9 +252,8 @@ start_configs
 
 # ----------------------------------------------------------------- features
 
-# The lines that failed, one per line, for the summary at the end. It is a
-# file because each feature runs in a shell of its own, which cannot change a
-# variable here.
+# The lines that failed, for the summary at the end. A file, not a variable:
+# each feature runs in a shell of its own, which cannot change a variable here.
 FAILED=$(mktemp)
 
 # run_feature <folder>
@@ -278,20 +263,20 @@ FAILED=$(mktemp)
 run_feature() {
     printf '\n\033[1m==> %s\033[0m\n' "$1"
 
-    # The round brackets start a shell of its own for this feature, so its
-    # "cd" and anything else it sets end with it.
+    # A shell of its own for this feature, so its "cd" and anything else it
+    # sets end with it.
     (
         cd "features/$1" || exit 1
 
-        # "trap ... ERR" runs these commands each time a line of the script
-        # fails. $LINENO is the number of that line in the feature's script,
-        # and sed -n "5p" prints line 5 of a file, so "failed" is the line as
-        # it is written there (a helper's name, not whatever failed inside it).
-        # When a script's last line fails, bash reports the "source" line
-        # below as failed too; $BASH_COMMAND tells that case apart, and it is
-        # not noted.
-        # (The number is taken on the trap's own first line: bash counts on
-        # from there for each further line of the trap.)
+        # The trap runs each time a line of the script fails. What it reports
+        # is that line as written in the script, found by its number: when a
+        # helper fails, bash itself only knows the last command inside the
+        # helper, which would tell the reader nothing.
+        #
+        # Two quirks it works around. The line number has to be taken on the
+        # trap's own first line, because bash counts on from there for each
+        # further line of the trap. And when a script's last line fails, bash
+        # reports the "source" line below as failed too; that one is skipped.
         trap 'at=$LINENO
             if [ "$BASH_COMMAND" != "source ./install.sh" ]; then
                 failed=$(sed -n "${at}p" ./install.sh | sed "s/^ *//")
@@ -304,7 +289,6 @@ run_feature() {
     )
 }
 
-# The base, in the manifest's order, then the ticked extras.
 for feature in "${BASE[@]}" "${PICKED[@]}"; do
     run_feature "$feature"
 done
@@ -317,7 +301,6 @@ done
 show_next_steps() {
     printf '\n\033[1m==> Done\033[0m\n'
 
-    # (-s: the file exists and is not empty.)
     if [ -s "$FAILED" ]; then
         echo "These lines failed. Run the installer again once the cause is fixed:"
         sed 's/^/  - /' "$FAILED"

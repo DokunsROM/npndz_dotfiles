@@ -1,5 +1,3 @@
-# lazygit. Run by install.sh, from this folder.
-
 # The file delta reads its colours from. Created empty if it is not there;
 # Noctalia fills it in at first login, from the template declared below.
 mkdir -p "$STATE/lazygit"

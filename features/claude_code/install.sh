@@ -1,4 +1,3 @@
-# Claude Code. Run by install.sh, from this folder.
 nvim_add_config
 noctalia_add_theme_template community claude-code
 

@@ -1,4 +1,3 @@
-# kitty. Run by install.sh, from this folder.
 kitty_add_config
 kitty_add_import
 niri_add_config

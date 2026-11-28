@@ -10,10 +10,10 @@ niri_add_config() {
     echo "include \"$file\"" >> "$NIRI_CONFIG"
 }
 
-# niri_add_import: adds the one import to the user's own config, first, so
-# their lines below it still win.
+# niri_add_import
+# Adds the one import to the user's own config, first, so their lines below it
+# still win.
 niri_add_import() {
-    # niri reads ~ in an include.
     local line="include \"$(home_as '~' "$NIRI_CONFIG")\""
 
     import_wanted niri "$NIRI_USER" "$line" || return 0

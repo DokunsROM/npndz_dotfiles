@@ -1,6 +1,5 @@
-# niri. Run by install.sh, from this folder.
-
-# Created empty if it is not there; touch leaves an existing file as it is.
+# niri refuses a config that includes a missing file, so the file is put in
+# place, empty, before the include that loads it.
 touch "$STATE/niri/background.kdl"
 niri_add_config
 niri_add_config niri_background.kdl

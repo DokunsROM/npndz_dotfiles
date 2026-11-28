@@ -17,32 +17,27 @@ set_value() {
     local setting=$2
     local value=$3
 
-    # ($# is how many arguments the helper was given. "declare -F name"
-    # succeeds if a function of that name exists.)
+    # Three arguments, and a program we know how to write for.
     if [ $# -ne 3 ] || ! declare -F "value_set_$program" >/dev/null; then
         echo "    usage: set_value qt6ct|claude <setting> <value>" >&2
         return 1
     fi
 
     if recorded value "$program" "$setting"; then
-        # We have set this before. What does the file hold now, and what did
-        # we set it to then? "value_get_$program" becomes, for qt6ct, a call
-        # to value_get_qt6ct.
         local now noted
         now=$("value_get_$program" "$setting")
         noted=$(record_value "$program" "$setting")
 
-        # The file holds something else: the user changed it. Leave it alone.
+        # The file no longer holds what we set: the user changed it.
         if [ "$now" != "$noted" ]; then
             return 0
         fi
 
-        # Still ours: take the old line out of the record, a new one follows.
         record_forget value "$program" "$setting"
     fi
 
-    # If the write fails, stop here: noting it would make the next install
-    # believe the value was set and then changed by the user.
+    # Note it only if the write worked. Noting a failed write would make the
+    # next install believe the value was set and then changed by the user.
     "value_set_$program" "$setting" "$value" || return
 
     record_add value "$program" "$setting  $value"
@@ -54,16 +49,12 @@ set_value() {
 #   [Appearance]
 #   custom_palette=true
 #
-# A setting is written "Section/key", so ${1%%/*} is the section (everything
-# before the first /) and ${1#*/} is the key (everything after it).
+# A setting is written "Section/key".
 
 # value_get_qt6ct <Section/key>: prints the value the file holds, or nothing.
 value_get_qt6ct() {
     awk -v section="[${1%%/*}]" -v key="${1#*/}" '
-        # A [header] line: are we inside our section now?
         /^\[/ { inside = ($0 == section) }
-
-        # A line in our section that starts with "key=": print what follows.
         inside && index($0, key "=") == 1 { print substr($0, length(key) + 2) }
     ' "$QT6CT_USER" 2>/dev/null
 }
@@ -76,11 +67,13 @@ value_set_qt6ct() {
     mkdir -p "$(dirname "$file")"
     touch "$file"
 
-    # (Held in a variable first: writing straight to the file would empty it
-    # before awk has read it. If awk fails, the file is left as it was.)
+    # The awk walks the file once, tracking whether it is inside our section.
+    # The value goes in one of three places: over the key's old line; at the
+    # end of our section, if the key was not in it; or in a new section at
+    # the end of the file, if there was no such section.
     local rest
     rest=$(awk -v section="[${1%%/*}]" -v key="${1#*/}" -v value="$2" '
-        # Called when our section ends: if the key was not in it, add it there.
+        # Our section is ending: add the key if we have not written it yet.
         function close_section() {
             if (inside && !done) {
                 print key "=" value
@@ -88,30 +81,26 @@ value_set_qt6ct() {
             }
         }
 
-        # A [header] line: the section before it ends, and we may be entering ours.
         /^\[/ {
             close_section()
             inside = ($0 == section)
             if (inside) seen = 1
         }
 
-        # The key is already in our section: write our value in its place.
         inside && index($0, key "=") == 1 {
             print key "=" value
             done = 1
             next
         }
 
-        # An empty line also ends a section.
+        # An empty line ends a section too, so the key lands above it.
         inside && $0 == "" { close_section() }
 
-        # Every other line is printed as it is.
         { print }
 
         END {
             close_section()
 
-            # The file has no such section: add it at the end.
             if (!seen) {
                 if (NR) print ""
                 print section
@@ -124,8 +113,8 @@ value_set_qt6ct() {
 }
 
 # -------------------------------------------------------------- Claude Code
-# $CLAUDE_USER is a JSON file. A setting is a top-level key, and
-# its value a piece of text. Python reads and writes JSON safely.
+# $CLAUDE_USER is a JSON file. A setting is a top-level key, and its value a
+# piece of text.
 
 # value_get_claude <key>: prints the value the file holds, or nothing.
 value_get_claude() {
@@ -141,7 +130,6 @@ print(json.load(open(path)).get(key, ""))
 value_set_claude() {
     mkdir -p "$(dirname "$CLAUDE_USER")"
 
-    # "python3 -" runs the script that follows, up to the line that says PY.
     python3 - "$CLAUDE_USER" "$1" "$2" <<'PY'
 import json, os, sys
 path, key, value = sys.argv[1:]

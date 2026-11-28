@@ -2,10 +2,9 @@
 # config files, separated by commas, and a later one wins. The variable is set
 # in bash's config file.
 
-# lazygit_add_config [file]: makes lazygit read the feature's lazygit.yml
-# before the user's own config.
+# lazygit_add_config [file]
+# Makes lazygit read the feature's lazygit.yml, then the user's own config.
 lazygit_add_config() {
-    # Ours first, then the user's. $HOME is written as text, for bash to fill in.
     local ours
     ours=$(feature_file "${1:-lazygit.yml}" '$HOME') || return
     local users='$HOME/.config/lazygit/config.yml'

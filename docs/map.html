@@ -544,7 +544,7 @@ hide_logo = true</script>
 <script type="text/plain" id="ff-greeter-1">[shell.greeter_sync]
 auto_sync = true</script>
 
-<script type="text/plain" id="ff-screenshots-0">#!/usr/bin/env bash
+<script type="text/plain" id="ff-screenshots-0">#!/bin/bash
 # Screenshot the focused window, then open it in Noctalia's annotator,
 # so this key behaves like the region and screen keys.
 #
@@ -857,7 +857,7 @@ window-rule {
     open-floating true
 }</script>
 
-<script type="text/plain" id="ff-noctalia-emoji">#!/usr/bin/env bash
+<script type="text/plain" id="ff-noctalia-emoji">#!/bin/bash
 # Opens the emoji picker, or closes it if it is open.
 #
 # Noctalia's own toggle for the launcher never closes it when a mode such as /emo is
@@ -874,7 +874,6 @@ fi</script>
 # The last part of the install: commands that need the desktop running.
 # Noctalia runs this when it has started. It runs once, then tidies up after itself.
 
-# Where things live: $FIRST_LOGIN and $NOCTALIA_CONFIG come from here.
 source ~/.local/share/npndz_dotfiles/paths.sh
 noctalia=~/.local/state/noctalia
 
@@ -890,8 +889,9 @@ fi
 # to it during that time holds it up long enough for the template download to
 # fail. So nothing is sent yet: this watches its folders until every enabled
 # plugin and the templates are there, for two minutes at most.
-# (The grep counts lines like '    "kenn/keybind-cheatsheet",' in our Noctalia
-# config: only a plugin's entry has the form name/name.)
+#
+# How many plugins to wait for is counted from our Noctalia config: only a
+# plugin's entry there has the form "name/name".
 plugins=$(grep -c '^    "[a-z0-9_-]*/[a-z0-9_-]*",$' "$NOCTALIA_CONFIG")
 for _ in $(seq 120); do
     [ "$(ls -d "$noctalia"/plugins/materialized/*/* 2>/dev/null | wc -l)" -ge "$plugins" ] \
@@ -904,14 +904,14 @@ done
 # them: give it a few seconds.
 sleep 5
 
-# One command per line. Each runs with nothing to read from (</dev/null):
-# otherwise a command that reads its input would swallow the rest of the list.
+# One command per line. Each runs with nothing to read from: otherwise a
+# command that reads its input would swallow the rest of the list.
 while read -r line; do
     sh -c "$line" </dev/null
 done < "$FIRST_LOGIN"
 
-# Nothing is waiting any more: remove the list, and the entry that ran this script.
-# (The sed line deletes from the [hooks] header to the "]" that closes its list.)
+# Nothing is waiting any more: remove the list, and the [hooks] table that ran
+# this script, from its header to the "]" that closes its list.
 rm "$FIRST_LOGIN"
 sed -i '/^\[hooks\]$/,/^\]$/d' "$NOCTALIA_CONFIG"</script>
 
@@ -926,9 +926,7 @@ stage="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/noctalia-greeter-sync"
 rm -rf "$stage"
 mkdir -m 700 "$stage" || exit 1
 
-# The palette, rewritten as the settings file the login screen reads. A few
-# lines of Python, which reads JSON safely: "python3 -" runs the script that
-# follows, up to the line that says PY, and its output goes into sync.toml.
+# The palette, rewritten as the settings file the login screen reads.
 python3 - "$palette" > "$stage/sync.toml" <<'PY'
 import json, sys
 

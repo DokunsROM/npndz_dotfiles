@@ -26,7 +26,6 @@ noctalia_add_config() {
 
 # noctalia_add_plugin <plugin>: adds a plugin to the list of enabled plugins.
 noctalia_add_plugin() {
-    # ($# is how many arguments the helper was given.)
     if [ $# -ne 1 ]; then
         echo "    usage: noctalia_add_plugin <plugin>" >&2
         return 1
@@ -62,12 +61,10 @@ noctalia_add_custom_theme_template() {
 
     # The template's name in Noctalia's config comes from the file's name:
     # niri_background_template.kdl -> niri_background
-    local name=${1%%.*}         # drop the extension
-    name=${name%_template}      # drop the _template ending
+    local name=${1%%.*}
+    name=${name%_template}
     local table="[theme.templates.user.$name]"
 
-    # The script names the result with ~, which the shell has already turned
-    # into the full home path. Write it back as ~.
     local output
     output=$(home_as '~' "$2")
 
@@ -79,16 +76,15 @@ noctalia_add_custom_theme_template() {
     fi
 }
 
-# noctalia_add_import: adds the one import to the user's own config, in its
-# [include] list.
+# noctalia_add_import
+# Adds the one import to the user's own config, in its [include] list.
 noctalia_add_import() {
-    # Noctalia reads ~ in an include.
     local ours
     ours=$(home_as '~' "$NOCTALIA_CONFIG")
     local file=$NOCTALIA_USER
 
-    # In a list our path may share its line with others, so look for the path
-    # itself before asking import_wanted, which compares whole lines.
+    # import_wanted compares whole lines, but in a list our path may share its
+    # line with others. So look for the path itself first.
     if grep -qsF -- "\"$ours\"" "$file"; then
         return 0
     fi
@@ -104,28 +100,24 @@ noctalia_add_import() {
 
     import_wanted noctalia "$file" "files = [ \"$ours\" ]" || return 0
 
-    # The lines of the user's [include] table, if they have one: from its
-    # header to the next [header].
+    # The user's [include] table, if they have one: from its header to the
+    # next header. Everything below edits inside that range only, so a "files"
+    # key in some other table is never touched.
     local include_table
     include_table=$(sed -n '/^\[include\]/,/^\[/p' "$file")
 
-    # --follow-symlinks: if the user's file is a link (into their own dotfiles,
-    # say), change the file it points to. Without it sed would replace the
-    # link with a plain file.
+    # --follow-symlinks: a user's file that is a link (into their own
+    # dotfiles, say) stays a link. Plain sed -i would replace it with a file.
     if echo "$include_table" | grep -q '^[[:space:]]*files[[:space:]]*=[[:space:]]*\['; then
-        # They have an include list of their own: ours joins it, first.
-        # The sed line reads: inside the [include] table only, find
-        # "files = [" (\1 keeps it exactly as written) and put our path after it.
+        # They have an include list: ours joins it, first.
         sed -i --follow-symlinks "/^\[include\]/,/^\[/ s|^\([[:space:]]*files[[:space:]]*=[[:space:]]*\[\)|\1 \"$ours\",|" "$file" || return
 
     elif [ -n "$include_table" ]; then
         # They have the table but no list in it: the list goes under the header.
-        # (sed "0,/pattern/s||new|" changes only the first line that matches.)
         sed -i --follow-symlinks "0,/^\[include\]/s||[include]\nfiles = [ \"$ours\" ]|" "$file" || return
 
     else
-        # No include table: add one at the end, after an empty line if the
-        # file has anything in it.
+        # No include table: one is added at the end.
         if [ -s "$file" ]; then
             echo >> "$file" || return
         fi
@@ -143,7 +135,7 @@ noctalia_add_import() {
 
 # noctalia_list_add <table> <list> <value>
 # Adds a value to the end of a list, creating the list and its table when they
-# are not there yet. For example:  noctalia_list_add plugins enabled "kenn/keybind-cheatsheet"
+# are not there yet:  noctalia_list_add plugins enabled "kenn/keybind-cheatsheet"
 noctalia_list_add() {
     noctalia_edit "[$1]" "$2 = [" "    \"$3\","
 }
@@ -154,20 +146,17 @@ noctalia_table_add() {
 }
 
 # noctalia_edit <table header> <list opening, or empty> <line to add>
-# Rewrites the config file with one line added.
-# - With a list opening such as "enabled = [", the line goes at the end of
-#   that list.
-# - With an empty second argument, the line goes at the end of the table.
-# The tables are always written in one order: include, plugins, templates, our
-# own templates, hooks. So the file reads the same whatever order the features
-# ran in.
+# Rewrites the config file with one line added: at the end of the named list,
+# or, with no list named, at the end of the table.
 #
-# It is written in awk because awk can read the file one table at a time:
-# with RS = "" a "record" is everything up to the next empty line, which is one
-# table, and with FS = "\n" its "fields" are its lines, so $1 is the header.
+# The tables are always written in one order (include, plugins, templates, our
+# own templates, hooks), so the file reads the same whatever order the
+# features ran in.
+#
+# How the awk reads the file: with RS = "" a "record" is everything up to the
+# next empty line, which is one table; with FS = "\n" its fields are its
+# lines, so $1 is the table's header.
 noctalia_edit() {
-    # (Held in a variable first: writing straight to the file would empty it
-    # before awk has read it. If awk fails, the file is left as it was.)
     local rest
     rest=$(awk -v table="$1" -v list="$2" -v line="$3" '
         # Where a table belongs in the file: 1 is first.
@@ -181,8 +170,7 @@ noctalia_edit() {
 
         BEGIN { RS = ""; FS = "\n" }
 
-        # Every table: remember its text and its header, and note which one
-        # is the table we were asked to add to.
+        # Remember every table, and which one we were asked to add to.
         {
             block[NR] = $0
             head[NR] = $1
@@ -192,7 +180,7 @@ noctalia_edit() {
         END {
             n = NR
 
-            # The table is not in the file yet: start it, with just its header.
+            # The table is not in the file yet: start it.
             if (!at) {
                 at = ++n
                 block[at] = table
@@ -200,12 +188,11 @@ noctalia_edit() {
             }
 
             if (list == "") {
-                # A plain line: at the end of the table.
                 block[at] = block[at] "\n" line
 
             } else if (index(block[at] "\n", "\n" list "\n")) {
-                # The list is there. Go through the table line by line and
-                # put the new line just before the "]" that closes the list.
+                # The list is there: put the line just before the "]" that
+                # closes this list, not some other list in the same table.
                 count = split(block[at], rows, "\n")
                 out = ""
                 inside = 0

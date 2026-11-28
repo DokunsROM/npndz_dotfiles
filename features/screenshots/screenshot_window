@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Screenshot the focused window, then open it in Noctalia's annotator,
 # so this key behaves like the region and screen keys.
 #

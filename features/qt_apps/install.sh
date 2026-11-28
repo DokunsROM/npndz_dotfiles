@@ -1,4 +1,3 @@
-# Qt apps. Run by install.sh, from this folder.
 niri_add_config
 noctalia_add_theme_template builtin qt
 sudo dnf install -y qt6ct

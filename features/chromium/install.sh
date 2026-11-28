@@ -1,4 +1,3 @@
-# Chromium. Run by install.sh, from this folder.
 niri_add_config
 sudo mkdir -p /etc/chromium/policies/recommended
 sudo ln -sf "$REPO/features/chromium/search.json" /etc/chromium/policies/recommended/npndz_search.json

@@ -12,16 +12,13 @@ firefox_add_policy() {
 
     sudo mkdir -p /etc/firefox/policies
 
-    # The merge is a few lines of Python, which reads and writes JSON safely.
-    # "python3 -" runs the script that follows, up to the line that says PY;
-    # the two paths after it are the script's arguments.
     sudo python3 - "$1" /etc/firefox/policies/policies.json <<'PY'
 import json, os, sys
 ours, path = sys.argv[1:]
 
 def merge(into, new):
-    # A setting that holds settings of its own is merged the same way;
-    # anything else is set to our value.
+    # A setting that holds settings of its own is merged the same way, so
+    # another feature's entries beside ours survive.
     for key, value in new.items():
         if isinstance(value, dict) and isinstance(into.get(key), dict):
             merge(into[key], value)

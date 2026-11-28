@@ -9,9 +9,7 @@ stage="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/noctalia-greeter-sync"
 rm -rf "$stage"
 mkdir -m 700 "$stage" || exit 1
 
-# The palette, rewritten as the settings file the login screen reads. A few
-# lines of Python, which reads JSON safely: "python3 -" runs the script that
-# follows, up to the line that says PY, and its output goes into sync.toml.
+# The palette, rewritten as the settings file the login screen reads.
 python3 - "$palette" > "$stage/sync.toml" <<'PY'
 import json, sys
 

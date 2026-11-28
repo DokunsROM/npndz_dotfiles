@@ -1,4 +1,3 @@
-# Palette. Run by install.sh, from this folder.
 mkdir -p ~/.config/noctalia/palettes
 
 # Link, not copy: Noctalia reads the palette straight from the repo.
