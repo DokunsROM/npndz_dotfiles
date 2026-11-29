@@ -1430,8 +1430,8 @@ const FOLDER = {
   "dir": "terra_repo",
   "script": [
    [
-    "sudo dnf install -y --nogpgcheck --repofrompath \"terra,https://repos.fyralabs.com/terra$(rpm -E %fedora)\" terra-release terra-gpg-keys",
-    "Adds the Terra repository, where the login screen and the screen recorder are packaged. This is Terra's own install command: it reads the release package straight from Terra's address, since the repository is not set up yet."
+    "rpm -q terra-release >/dev/null || sudo dnf install -y --nogpgcheck --repofrompath \"terra,https://repos.fyralabs.com/terra$(rpm -E %fedora)\" terra-release terra-gpg-keys",
+    "Adds the Terra repository, where the login screen and the screen recorder are packaged. This is Terra's own install command: it reads the release package straight from Terra's address, since the repository is not set up yet. Skipped when Terra is already set up, because dnf refuses the same address a second time."
    ]
   ],
   "files": []
@@ -1904,8 +1904,8 @@ const FOLDER = {
     "Adds Proton's repository by installing that package."
    ],
    [
-    "sudo dnf install -y proton-vpn-cli",
-    "Installs Proton's command-line client."
+    "sudo dnf install -y proton-vpn-cli || rpm -q proton-vpn-cli >/dev/null",
+    "Installs Proton's command-line client. On a first install Proton's package starts its service a moment too early and dnf reports a failure although the package is in, so the line counts as failed only when the package is missing afterwards."
    ],
    [
     "tell_user \"Proton VPN: sign in from its panel (/p proton).\"",
