@@ -889,44 +889,54 @@ fi</script>
 
 <script type="text/plain" id="ff-nvim-0">lua/npndz/config/options.lua      vim.g.autoformat = false
                                   `nvim <folder>` starts in that folder
-lua/npndz/plugins/git.lua         gitsigns: blame for the current line, inline
-lua/npndz/plugins/colorscheme.lua the colour scheme, built from the palette on
-                                  top of tokyonight (291 lines)
-lua/npndz/plugins/bufferline.lua  buffer line in palette colours (44 lines)
-lua/npndz/plugins/explorer.lua    explorer in palette colours (45 lines)
-lua/npndz/plugins/statusline.lua  status line in palette colours (17 lines)
-lua/npndz/plugins/lazygit.lua     lazygit's colours inside Neovim (19 lines)
-lua/lualine/themes/tokyonight-noctalia.lua   (24 lines)</script>
+lua/npndz/plugins/colorscheme.lua the colour scheme: tokyonight's own colour
+                                  tokens, each given a palette colour (191 lines)
+lua/npndz/plugins/bufferline.lua  tab bar in palette colours (44 lines)
+lua/lualine/themes/tokyonight-noctalia.lua   status line, from the same tokens (3 lines)</script>
 
-<script type="text/plain" id="ff-lazygit-0">gui:
+<script type="text/plain" id="ff-lazygit-0"># Side-by-side diffs through delta, showing the whole file and not only a few
+# lines around each change. In lazygit, | switches between the two views
+# below: long lines cut off at the edge, and long lines wrapped. { and }
+# shrink and grow the context for the session.
+gui:
+  # Width of the left-hand panels, as a share of the window (stock is 0.3333).
   sidePanelWidth: 0.2
-  showFileTree: false
 git:
+  diffContextSize: 10000
   diffRenderers:
-    - name: side-by-side
-      command: delta --config ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers --max-line-distance=0.8
-    - type: rawGit
-      name: default</script>
+    - name: side-by-side, no wrap
+      command: delta --config ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers --wrap-max-lines=0
+    - name: side-by-side, wrapped
+      command: delta --config ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers --wrap-max-lines=unlimited</script>
 
-<script type="text/plain" id="ff-lazygit-delta"># delta's colours for changed lines in lazygit's diff view, from the Noctalia
-# palette: the terminal's red and green, darkened, as a background behind the
-# syntax colours. Noctalia renders this template to
-# ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig on every palette
-# change. Edit the template, not the generated file.
+<script type="text/plain" id="ff-lazygit-delta"># How delta draws lazygit's side-by-side diff: the colours for changed lines, and the layout details below.
+# Noctalia renders this template to ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig on every
+# palette change. Edit the template, not the generated file.
 #
-# set_lightness is how dark the colour is made: 0 is black, 100 is white.
-# A changed line gets the darker one; the words that changed within it get the
-# lighter one, so they stand out. Green is set darker than red because it reads
-# brighter at the same number.
+# A changed line is tinted with an accent's container colour: the error accent for removed lines, the second
+# accent for added ones. The characters that changed within it get a lighter step of the same tint, and keep
+# the code's own colours, so nothing turns into a solid block.
 [delta]
-    minus-style                   = syntax "{{colors.terminal_normal_red.default.hex | set_lightness 20}}"
-    minus-emph-style              = syntax "{{colors.terminal_normal_red.default.hex | set_lightness 35}}"
-    minus-empty-line-marker-style = normal "{{colors.terminal_normal_red.default.hex | set_lightness 20}}"
-    plus-style                    = syntax "{{colors.terminal_normal_green.default.hex | set_lightness 18}}"
-    plus-emph-style               = syntax "{{colors.terminal_normal_green.default.hex | set_lightness 28}}"
-    plus-empty-line-marker-style  = normal "{{colors.terminal_normal_green.default.hex | set_lightness 18}}"
+    minus-style                   = syntax "{{colors.error_container.default.hex}}"
+    minus-emph-style              = syntax "{{colors.error_container.default.hex | lighten 14}}"
+    minus-empty-line-marker-style = normal "{{colors.error_container.default.hex}}"
+    plus-style                    = syntax "{{colors.secondary_container.default.hex}}"
+    plus-emph-style               = syntax "{{colors.secondary_container.default.hex | lighten 10}}"
+    plus-empty-line-marker-style  = normal "{{colors.secondary_container.default.hex}}"
     line-numbers-minus-style      = "{{colors.terminal_normal_red.default.hex}}"
-    line-numbers-plus-style       = "{{colors.terminal_normal_green.default.hex}}"</script>
+    line-numbers-plus-style       = "{{colors.terminal_normal_green.default.hex}}"
+
+    # No box above each block of changes giving its first line number and
+    # function. The whole file is shown as one block, so it would only say "1:".
+    hunk-header-style             = omit
+
+    # A line too long for its half continues on the next row, with no arrow at
+    # the end of the row (delta needs a one-character symbol, so it is a space)
+    # and without pushing a short remainder to the right edge (1 is the lowest
+    # value delta accepts).
+    wrap-left-symbol              = " "
+    wrap-right-symbol             = " "
+    wrap-right-percent            = 1</script>
 
 <script type="text/plain" id="ff-firefox-0">{
   "policies": {
@@ -2244,6 +2254,10 @@ const FOLDER = {
     "Installs Neovim and what LazyVim needs."
    ],
    [
+    "sudo dnf install -y --allowerasing neovim-default-editor",
+    "Makes Neovim the editor that terminal programs open (the `EDITOR` variable). Fedora sets that with a package, and nano's is installed by default. The two cannot be installed together, so installing Neovim's removes nano's."
+   ],
+   [
     "if grep -qsF \"npndz_dotfiles/nvim/config.lua\" ~/.config/nvim/init.lua; then",
     "Asks whether the user's `init.lua` has our import. The line below runs only if it does: when the user's own `init.lua` was left alone, their plugins are theirs to manage."
    ],
@@ -2270,12 +2284,12 @@ const FOLDER = {
    [
     "lua/",
     "ff-nvim-0",
-    "A folder: our preset. 500 lines in all, most of it the mapping of palette colours onto Neovim; the short files are written out. Loaded through `nvim.lua`."
+    "A folder: our preset. 258 lines in all, most of it giving palette colours to the theme's colour tokens; the short files are written out. Loaded through `nvim.lua`."
    ],
    [
     "nvim_palette_template.lua",
     null,
-    "Our template: the palette as a Lua table. 46 lines, not written out here."
+    "Our template: the palette as a Lua table. 41 lines, not written out here."
    ]
   ]
  },
@@ -2315,12 +2329,12 @@ const FOLDER = {
    [
     "lazygit.yml",
     "ff-lazygit-0",
-    "A narrower side panel, changed files listed flat with their paths and not as a tree of folders (the backtick key switches), and diffs drawn side by side by delta. A line that changed only in part is shown as one changed line, not as a removed and an added one (`--max-line-distance`)."
+    "A narrower side panel, and diffs drawn side by side by delta, showing the whole file and not only the lines around each change. There are two views, switched with the `|` key: long lines cut off at the edge, and long lines wrapped."
    ],
    [
     "delta_colors_template.gitconfig",
     "ff-lazygit-delta",
-    "Our template. Noctalia fills in the palette's red and green, darkened, and writes the result to `~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig`. Changed lines keep their syntax colours and get one of the two as a background."
+    "Our template. Noctalia fills in the palette's error and second-accent container colours, and writes the result to `~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig`. A changed line gets one of the two as a background, the characters that changed within it a lighter step of it, and the code keeps its syntax colours. The file also hides delta's header box and plain-wraps long lines."
    ]
   ]
  },

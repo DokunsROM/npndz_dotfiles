@@ -6,6 +6,11 @@ nvim_add_import
 noctalia_add_custom_theme_template nvim_palette_template.lua "$STATE/nvim/palette.lua" "pkill -SIGUSR1 -x nvim || true"
 sudo dnf install -y neovim ripgrep fd-find nodejs tree-sitter-cli gcc
 
+# Neovim as the editor that terminal programs open (the EDITOR variable).
+# Fedora sets it with a package, and nano's is installed by default; the two
+# cannot be installed together, so installing Neovim's removes nano's.
+sudo dnf install -y --allowerasing neovim-default-editor
+
 # Fetch LazyVim's plugins now, so the first start is not spent waiting. Only
 # when Neovim loads our config: if the user's own init.lua was left alone,
 # their plugins are theirs to manage.

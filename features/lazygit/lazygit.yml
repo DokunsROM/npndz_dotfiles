@@ -1,9 +1,14 @@
+# Side-by-side diffs through delta, showing the whole file and not only a few
+# lines around each change. In lazygit, | switches between the two views
+# below: long lines cut off at the edge, and long lines wrapped. { and }
+# shrink and grow the context for the session.
 gui:
+  # Width of the left-hand panels, as a share of the window (stock is 0.3333).
   sidePanelWidth: 0.2
-  showFileTree: false
 git:
+  diffContextSize: 10000
   diffRenderers:
-    - name: side-by-side
-      command: delta --config ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers --max-line-distance=0.8
-    - type: rawGit
-      name: default
+    - name: side-by-side, no wrap
+      command: delta --config ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers --wrap-max-lines=0
+    - name: side-by-side, wrapped
+      command: delta --config ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig --{{colorScheme}} --syntax-theme=ansi --paging=never --side-by-side --line-numbers --wrap-max-lines=unlimited

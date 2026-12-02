@@ -1,19 +1,28 @@
-# delta's colours for changed lines in lazygit's diff view, from the Noctalia
-# palette: the terminal's red and green, darkened, as a background behind the
-# syntax colours. Noctalia renders this template to
-# ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig on every palette
-# change. Edit the template, not the generated file.
+# How delta draws lazygit's side-by-side diff: the colours for changed lines, and the layout details below.
+# Noctalia renders this template to ~/.local/state/npndz_dotfiles/lazygit/delta_colors.gitconfig on every
+# palette change. Edit the template, not the generated file.
 #
-# set_lightness is how dark the colour is made: 0 is black, 100 is white.
-# A changed line gets the darker one; the words that changed within it get the
-# lighter one, so they stand out. Green is set darker than red because it reads
-# brighter at the same number.
+# A changed line is tinted with an accent's container colour: the error accent for removed lines, the second
+# accent for added ones. The characters that changed within it get a lighter step of the same tint, and keep
+# the code's own colours, so nothing turns into a solid block.
 [delta]
-    minus-style                   = syntax "{{colors.terminal_normal_red.default.hex | set_lightness 20}}"
-    minus-emph-style              = syntax "{{colors.terminal_normal_red.default.hex | set_lightness 35}}"
-    minus-empty-line-marker-style = normal "{{colors.terminal_normal_red.default.hex | set_lightness 20}}"
-    plus-style                    = syntax "{{colors.terminal_normal_green.default.hex | set_lightness 18}}"
-    plus-emph-style               = syntax "{{colors.terminal_normal_green.default.hex | set_lightness 28}}"
-    plus-empty-line-marker-style  = normal "{{colors.terminal_normal_green.default.hex | set_lightness 18}}"
+    minus-style                   = syntax "{{colors.error_container.default.hex}}"
+    minus-emph-style              = syntax "{{colors.error_container.default.hex | lighten 14}}"
+    minus-empty-line-marker-style = normal "{{colors.error_container.default.hex}}"
+    plus-style                    = syntax "{{colors.secondary_container.default.hex}}"
+    plus-emph-style               = syntax "{{colors.secondary_container.default.hex | lighten 10}}"
+    plus-empty-line-marker-style  = normal "{{colors.secondary_container.default.hex}}"
     line-numbers-minus-style      = "{{colors.terminal_normal_red.default.hex}}"
     line-numbers-plus-style       = "{{colors.terminal_normal_green.default.hex}}"
+
+    # No box above each block of changes giving its first line number and
+    # function. The whole file is shown as one block, so it would only say "1:".
+    hunk-header-style             = omit
+
+    # A line too long for its half continues on the next row, with no arrow at
+    # the end of the row (delta needs a one-character symbol, so it is a space)
+    # and without pushing a short remainder to the right edge (1 is the lowest
+    # value delta accepts).
+    wrap-left-symbol              = " "
+    wrap-right-symbol             = " "
+    wrap-right-percent            = 1
