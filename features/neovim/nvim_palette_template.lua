@@ -19,8 +19,9 @@ return {
   bg_menu              = '{{colors.surface_container_lowest.default.hex}}',
   -- Code blocks in Markdown.
   bg_code              = '{{colors.surface_container_lowest.default.hex}}',
-  -- Inline code in Markdown. A step lighter than bg_search, so that the two fills differ.
-  bg_code_inline       = '{{colors.hover.default.hex | lighten 8}}',
+  -- Inline code in Markdown. Darker than bg_search, so that the two fills differ and the accent text on it
+  -- stays readable.
+  bg_code_inline       = '{{colors.surface_container_high.default.hex}}',
   -- Folded lines too.
   bg_cursorline        = '{{colors.surface_container.default.hex}}',
   -- The previewed line in a picker, and the argument being typed in a signature popup.
