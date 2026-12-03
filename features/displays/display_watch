@@ -52,128 +52,136 @@ TRANSFORMS = {
 BLOCK = re.compile(r'^output "([^"]+)" \{\n.*?^\}\n', re.S | re.M)
 
 
-def outputs():
+def read_displays():
+    """What niri says about every display, by name, or None if niri did not answer."""
     try:
-        out = subprocess.run(["niri", "msg", "-j", "outputs"], capture_output=True,
-                             text=True, timeout=10)
-        return json.loads(out.stdout) if out.returncode == 0 else None
+        answer = subprocess.run(["niri", "msg", "-j", "outputs"], capture_output=True,
+                                text=True, timeout=10)
+        return json.loads(answer.stdout) if answer.returncode == 0 else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 
 
-def block(name, o):
+def output_block(name, display):
     """The output block for a display that is on, or None."""
-    logical, mode_index = o.get("logical"), o.get("current_mode")
+    logical, mode_index = display.get("logical"), display.get("current_mode")
     if not logical or mode_index is None:
         return None
     lines = [f'output "{name}" {{']
-    m = o["modes"][mode_index]
+    mode = display["modes"][mode_index]
     # The display's own preferred mode is what niri picks anyway; leaving it
     # out lets niri keep following it (a VM window being resized, say).
-    if not o.get("is_custom_mode") and not m.get("is_preferred"):
-        lines.append(f'    mode "{m["width"]}x{m["height"]}@{m["refresh_rate"] / 1000:.3f}"')
+    if not display.get("is_custom_mode") and not mode.get("is_preferred"):
+        lines.append(f'    mode "{mode["width"]}x{mode["height"]}@{mode["refresh_rate"] / 1000:.3f}"')
     lines.append(f'    scale {logical["scale"]:g}')
     lines.append(f'    transform "{TRANSFORMS.get(logical.get("transform"), "normal")}"')
     lines.append(f'    position x={logical["x"]} y={logical["y"]}')
-    if o.get("vrr_enabled"):
+    if display.get("vrr_enabled"):
         lines.append("    variable-refresh-rate")
     lines.append("}")
     return "\n".join(lines) + "\n"
 
 
-def save_displays(outs):
+def save_displays(displays):
+    """Writes the settings file again if any connected display's settings changed."""
     try:
-        old = open(DISPLAYS).read()
+        file_before = open(DISPLAYS).read()
     except OSError:
-        old = ""
-    saved = {m.group(1): m.group(0) for m in BLOCK.finditer(old)}
-    for name, o in outs.items():
-        b = block(name, o)
-        if b:
-            saved[name] = b
-    new = HEADER + "".join("\n" + saved[n] for n in sorted(saved))
-    if new == old:
+        file_before = ""
+    # Start from the blocks already saved, so a display that is unplugged keeps its own.
+    saved_blocks = {found.group(1): found.group(0) for found in BLOCK.finditer(file_before)}
+    for name, display in displays.items():
+        current_block = output_block(name, display)
+        if current_block:
+            saved_blocks[name] = current_block
+    file_now = HEADER + "".join("\n" + saved_blocks[name] for name in sorted(saved_blocks))
+    if file_now == file_before:
         return
-    tmp = DISPLAYS + ".tmp"
-    with open(tmp, "w") as f:
-        f.write(new)
-    # Niri never sees a half-written file
-    os.replace(tmp, DISPLAYS)
+    # Written under another name and moved into place, so niri never reads a half-written file.
+    unfinished = DISPLAYS + ".tmp"
+    with open(unfinished, "w") as settings_file:
+        settings_file.write(file_now)
+    os.replace(unfinished, DISPLAYS)
 
 
-taskbar_last = None
+# The taskbar width Noctalia was last given, so it is only told when the width changes.
+taskbar_width_set = None
 
 
-def fit_taskbar(outs):
-    global taskbar_last
-    widths = [o["logical"]["width"] for o in outs.values() if o.get("logical")]
+def fit_taskbar(displays):
+    """Sets the taskbar's width limit from the narrowest display that is on."""
+    global taskbar_width_set
+    widths = [display["logical"]["width"] for display in displays.values() if display.get("logical")]
     if not widths:
         return
-    want = min(widths) * 15 // 16
-    if want == taskbar_last:
+    taskbar_width = min(widths) * 15 // 16
+    if taskbar_width == taskbar_width_set:
         return
     # Fails while Noctalia is still starting; the next look tries again.
-    r = subprocess.run(["noctalia", "msg", "config-set", "widget.taskbar.taskbar_max_width", str(want)],
-                       capture_output=True)
-    if r.returncode == 0:
-        taskbar_last = want
+    answer = subprocess.run(["noctalia", "msg", "config-set", "widget.taskbar.taskbar_max_width", str(taskbar_width)],
+                            capture_output=True)
+    if answer.returncode == 0:
+        taskbar_width_set = taskbar_width
 
 
 def look():
-    outs = outputs()
-    if outs:
-        save_displays(outs)
-        fit_taskbar(outs)
-    return outs is not None
+    """Reads the displays and brings both things in step. False if niri did not answer."""
+    displays = read_displays()
+    if displays:
+        save_displays(displays)
+        fit_taskbar(displays)
+    return displays is not None
 
 
 def main():
     if "--save" in sys.argv[1:]:
-        outs = outputs()
-        if outs:
-            save_displays(outs)
-        return 0 if outs else 1
+        displays = read_displays()
+        if displays:
+            save_displays(displays)
+        return 0 if displays else 1
 
-    global taskbar_last
+    global taskbar_width_set
     try:
-        r = subprocess.run(["noctalia", "msg", "config-get", "widget.taskbar.taskbar_max_width"],
-                           capture_output=True, text=True, timeout=10)
-        taskbar_last = int(r.stdout.strip()) if r.returncode == 0 else None
+        answer = subprocess.run(["noctalia", "msg", "config-get", "widget.taskbar.taskbar_max_width"],
+                                capture_output=True, text=True, timeout=10)
+        taskbar_width_set = int(answer.stdout.strip()) if answer.returncode == 0 else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
-        taskbar_last = None
+        taskbar_width_set = None
 
     # Noctalia starts alongside this: keep trying the taskbar for a minute.
     for _ in range(30):
-        if look() and taskbar_last is not None:
+        if look() and taskbar_width_set is not None:
             break
         time.sleep(2)
 
     while True:
-        stream = subprocess.Popen(["niri", "msg", "-j", "event-stream"], stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL)
-        fd = stream.stdout.fileno()
-        buf = b""
+        event_stream = subprocess.Popen(["niri", "msg", "-j", "event-stream"], stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL)
+        events = event_stream.stdout.fileno()
+        # What has been read of an event that has not ended with a newline yet.
+        unfinished_line = b""
         while True:
-            ready, _, _ = select.select([fd], [], [], 60)
+            # Waits for an event, for a minute at most; with none, it looks anyway.
+            ready, _, _ = select.select([events], [], [], 60)
             if ready:
-                chunk = os.read(fd, 65536)
+                chunk = os.read(events, 65536)
                 if not chunk:
-                    # The stream ended: niri is restarting or gone
+                    # The stream ended: niri is restarting or gone.
                     break
-                buf += chunk
-                *lines, buf = buf.split(b"\n")
-                if not any(k in line for line in lines
-                           for k in (b"WindowLayoutsChanged", b"WorkspacesChanged", b"ConfigLoaded")):
+                unfinished_line += chunk
+                *lines, unfinished_line = unfinished_line.split(b"\n")
+                if not any(event_name in line for line in lines
+                           for event_name in (b"WindowLayoutsChanged", b"WorkspacesChanged", b"ConfigLoaded")):
                     continue
                 # A change sends a burst of events; let it finish before looking.
-                while select.select([fd], [], [], 0.4)[0]:
-                    if not os.read(fd, 65536):
+                while select.select([events], [], [], 0.4)[0]:
+                    if not os.read(events, 65536):
                         break
-                buf = b""
+                unfinished_line = b""
             look()
-        stream.wait()
+        event_stream.wait()
         if not look():
-            # Niri is gone
+            # niri is gone.
             return 0
         time.sleep(5)
 

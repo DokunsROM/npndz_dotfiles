@@ -177,51 +177,51 @@ noctalia_edit() {
 
         # Remember every table, and which one we were asked to add to.
         {
-            block[NR] = $0
-            head[NR] = $1
-            if ($1 == table) at = NR
+            text[NR] = $0
+            header[NR] = $1
+            if ($1 == table) target = NR
         }
 
         END {
-            n = NR
+            table_count = NR
 
             # The table is not in the file yet: start it.
-            if (!at) {
-                at = ++n
-                block[at] = table
-                head[at] = table
+            if (!target) {
+                target = ++table_count
+                text[target] = table
+                header[target] = table
             }
 
             if (list == "") {
-                block[at] = block[at] "\n" line
+                text[target] = text[target] "\n" line
 
-            } else if (index(block[at] "\n", "\n" list "\n")) {
+            } else if (index(text[target] "\n", "\n" list "\n")) {
                 # The list is there: put the line just before the "]" that
                 # closes this list, not some other list in the same table.
-                count = split(block[at], rows, "\n")
-                out = ""
-                inside = 0
-                for (i = 1; i <= count; i++) {
-                    if (inside && rows[i] == "]") {
-                        out = out line "\n"
-                        inside = 0
+                row_count = split(text[target], rows, "\n")
+                edited = ""
+                inside_list = 0
+                for (row = 1; row <= row_count; row++) {
+                    if (inside_list && rows[row] == "]") {
+                        edited = edited line "\n"
+                        inside_list = 0
                     }
-                    if (rows[i] == list) inside = 1
-                    out = out rows[i] (i < count ? "\n" : "")
+                    if (rows[row] == list) inside_list = 1
+                    edited = edited rows[row] (row < row_count ? "\n" : "")
                 }
-                block[at] = out
+                text[target] = edited
 
             } else {
                 # The list is not there yet: start it with this one line.
-                block[at] = block[at] "\n" list "\n" line "\n]"
+                text[target] = text[target] "\n" list "\n" line "\n]"
             }
 
             # Write the tables out by rank, with an empty line between them.
             first = 1
-            for (r = 1; r <= 5; r++) {
-                for (i = 1; i <= n; i++) {
-                    if (rank(head[i]) == r) {
-                        printf "%s%s\n", (first ? "" : "\n"), block[i]
+            for (wanted_rank = 1; wanted_rank <= 5; wanted_rank++) {
+                for (number = 1; number <= table_count; number++) {
+                    if (rank(header[number]) == wanted_rank) {
+                        printf "%s%s\n", (first ? "" : "\n"), text[number]
                         first = 0
                     }
                 }

@@ -25,14 +25,14 @@ PROBE = """
 <script>
 const out = {};
 for (const [name, picked] of [["base", []], ["all", PERSONAL]]) {
-  const steps = simulate(picked, true), o = out[name] = { files: {}, other: {} };
+  const steps = simulate(picked, true), result = out[name] = { files: {}, other: {} };
   // the last step holds each program's finished config file
-  steps[steps.length - 1].rows.forEach(r => { o.files[r.cmd] = r.diffs[0].after; });
+  steps[steps.length - 1].rows.forEach(row => { result.files[row.cmd] = row.diffs[0].after; });
   // every other file the walk-through changed: keep its last state
-  steps.forEach(st => st.rows.forEach(r => [].concat(r.diffs || [], ...(r.parts || []).map(p => p.diffs || []))
-    .forEach(d => { if (d.after !== undefined && !d.whole) o.other[d.path] = d.after; })));
+  steps.forEach(step => step.rows.forEach(row => [].concat(row.diffs || [], ...(row.parts || []).map(part => part.diffs || []))
+    .forEach(diff => { if (diff.after !== undefined && !diff.whole) result.other[diff.path] = diff.after; })));
   // the lines each feature's script runs
-  o.cmds = steps.filter(st => st.feature).map(st => [folderOf(st.feature.id), st.rows.filter(r => !r.skipped).map(r => r.cmd)]);
+  result.cmds = steps.filter(step => step.feature).map(step => [folderOf(step.feature.id), step.rows.filter(row => !row.skipped).map(row => row.cmd)]);
 }
 document.body.setAttribute("data-sim", JSON.stringify(out));
 </script>

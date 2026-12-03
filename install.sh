@@ -105,14 +105,14 @@ echo "    Folders in the manifest: ${#FEATURES[@]}"
 echo
 
 # Nothing to read (Ctrl+D, or the terminal went away) is not a yes.
-if ! read -r -p "    Proceed? [Y/n] " go; then
+if ! read -r -p "    Proceed? [Y/n] " answer; then
     echo
     echo "    Nothing was changed."
     exit 0
 fi
 
 # Enter alone counts as yes.
-case "${go:-y}" in
+case "${answer:-y}" in
     y|Y|yes|Yes) ;;
     *)
         echo "    Nothing was changed."
@@ -168,11 +168,11 @@ run_feature() {
         # trap's own first line, because bash counts on from there for each
         # further line of the trap. And when a script's last line fails, bash
         # reports the "source" line below as failed too; that one is skipped.
-        trap 'at=$LINENO
+        trap 'line_number=$LINENO
             if [ "$BASH_COMMAND" != "source ./install.sh" ]; then
-                failed=$(sed -n "${at}p" ./install.sh | sed "s/^ *//")
-                printf "\033[33m    failed: %s\033[0m\n" "$failed" >&2
-                echo "$1: $failed" >> "$FAILED"
+                failed_line=$(sed -n "${line_number}p" ./install.sh | sed "s/^ *//")
+                printf "\033[33m    failed: %s\033[0m\n" "$failed_line" >&2
+                echo "$1: $failed_line" >> "$FAILED"
             fi
         ' ERR
 

@@ -3,7 +3,7 @@
 # Noctalia runs this when it has started. It runs once, then tidies up after itself.
 
 source ~/.local/share/npndz_dotfiles/paths.sh
-noctalia=~/.local/state/noctalia
+noctalia_state=~/.local/state/noctalia
 
 # Noctalia runs this the moment it starts, so this hands the work to a copy of
 # itself that carries on alone, and returns at once.
@@ -33,8 +33,8 @@ done
 # plugin's entry there has the form "name/name".
 plugins=$(grep -c '^    "[a-z0-9_-]*/[a-z0-9_-]*",$' "$NOCTALIA_CONFIG")
 for _ in $(seq 120); do
-    [ "$(ls -d "$noctalia"/plugins/materialized/*/* 2>/dev/null | wc -l)" -ge "$plugins" ] \
-        && ls "$noctalia"/community-templates/*/template.toml >/dev/null 2>&1 \
+    [ "$(ls -d "$noctalia_state"/plugins/materialized/*/* 2>/dev/null | wc -l)" -ge "$plugins" ] \
+        && ls "$noctalia_state"/community-templates/*/template.toml >/dev/null 2>&1 \
         && break
     sleep 1
 done

@@ -72,37 +72,37 @@ last, built, system = sys.argv[1:]
 def load(path):
     return json.load(open(path)) if os.path.exists(path) and os.path.getsize(path) else {}
 
-def take_out(of, old):
+def take_out(policies, ours_before):
     # Removes what the last install put in. A value that is no longer what we
     # set was changed by someone else, and stays.
-    for key, value in old.items():
-        if key not in of:
+    for key, value in ours_before.items():
+        if key not in policies:
             continue
-        if isinstance(value, dict) and isinstance(of[key], dict):
-            take_out(of[key], value)
-            if not of[key]:
-                del of[key]
-        elif of[key] == value:
-            del of[key]
+        if isinstance(value, dict) and isinstance(policies[key], dict):
+            take_out(policies[key], value)
+            if not policies[key]:
+                del policies[key]
+        elif policies[key] == value:
+            del policies[key]
 
-def merge(into, new, old):
+def merge(into, new, ours_before):
     for key, value in new.items():
         if isinstance(value, dict) and isinstance(into.get(key), dict):
-            was = old.get(key)
-            merge(into[key], value, was if isinstance(was, dict) else {})
-        elif key in old and key in into:
+            before = ours_before.get(key)
+            merge(into[key], value, before if isinstance(before, dict) else {})
+        elif key in ours_before and key in into:
             # We set this before and it outlived take_out: it was changed, and
             # is no longer ours to set.
             pass
         else:
             into[key] = value
 
-before = load(system)
+unchanged = load(system)
 policies = load(system)
 take_out(policies, load(last))
 merge(policies, load(built), load(last))
 
-if policies == before and os.path.exists(system):
+if policies == unchanged and os.path.exists(system):
     sys.exit(3)
 if policies:
     json.dump(policies, sys.stdout, indent=2)

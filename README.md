@@ -38,7 +38,8 @@ To leave something out, fetch the repo first, edit the manifest, then install:
 ```sh
 git clone https://github.com/DokunsROM/npndz_dotfiles.git ~/.local/share/npndz_dotfiles
 cd ~/.local/share/npndz_dotfiles
-$EDITOR manifest        # delete a line, or put # in front of it
+# Delete a line, or put # in front of it.
+$EDITOR manifest
 bash install.sh
 ```
 
