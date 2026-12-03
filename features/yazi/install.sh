@@ -32,3 +32,12 @@ sudo ln -sf "$PWD/file_chooser.conf" /etc/xdg/xdg-desktop-portal-termfilechooser
 mkdir -p ~/.local/share/dbus-1/services
 printf '[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=%s\n' "$PWD/file_manager_service" > ~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service
 set_value qt6ct Appearance/standard_dialogs xdgdesktopportal
+
+# Folders open in yazi. Set the first time only, so a later choice of the
+# user's stays. The record tells whether it was done.
+if ! recorded once yazi file_manager; then
+    xdg-mime default yazi.desktop inode/directory
+
+    # Noted only if it took, so a failure is tried again at the next install.
+    [ "$(xdg-mime query default inode/directory)" = yazi.desktop ] && record_add once yazi file_manager
+fi

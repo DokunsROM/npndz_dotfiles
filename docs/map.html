@@ -930,6 +930,10 @@ lua/npndz/plugins/bufferline.lua  tab bar in the theme's colours (46 lines)
 lua/npndz/plugins/picker.lua      hidden files show in the file finder, text
                                   search and explorer (15 lines)</script>
 
+<script type="text/plain" id="ff-kitty-2"># The terminal the desktop starts for an app that asks to run in one, such as
+# btop, Neovim or yazi opened from the launcher. xdg-terminal-exec reads this.
+kitty.desktop</script>
+
 <script type="text/plain" id="ff-yazi-0"># y: yazi, and when it is quit the shell is in the folder yazi was showing.
 # Plain "yazi" leaves the shell where it started. This is the function yazi's
 # own docs suggest: yazi writes its last folder to a file, and this reads it.
@@ -1472,8 +1476,9 @@ const F = [
 
   // -------------------------------------------------------------- terminal
   { id: "kitty", g: "terminal", name: "kitty", tag: "the terminal",
-    what: "The terminal.",
-    note: ["Noctalia's own kitty template adds the line that loads its colours to the user's `kitty.conf` itself, creating the file if needed. So that line is not ours to write."],
+    what: "The terminal, and the one the desktop starts for any app that asks to run in a terminal.",
+    note: ["Noctalia's own kitty template adds the line that loads its colours to the user's `kitty.conf` itself, creating the file if needed. So that line is not ours to write.",
+           "An app whose launcher says only \"run in a terminal\" (btop, Neovim, yazi) leaves the terminal to the desktop. Fedora's setting for that names `xdg-terminal-exec`, which is not installed by default; without it those apps open in GNOME's terminal (tested)."],
     needs: [["palette", "its config loads the generated theme"], ["fonts", "its config names the font"], ["niri", "the key is a niri bind"]] },
   { id: "bash", g: "terminal", name: "Shell additions", tag: "eza, bat, fzf, aliases",
     what: "`eza` as `ls`, `bat` for man pages, `fzf` on Ctrl+R / Ctrl+T / Alt+C, `tldr`, `jq`, and a few aliases. Noctalia's fzf template only writes the colour file; loading it in the shell is ours to do.",
@@ -1505,7 +1510,7 @@ const F = [
     needs: [] },
   { id: "yazi", g: "terminal", name: "yazi", tag: "file manager, and the Open and Save dialogs",
     what: "The yazi file manager in the terminal, in the palette's colours, and as the desktop's file manager: apps' \"Open\" and \"Save\" dialogs open it, and so does \"Show in folder\".",
-    needs: [["repos", "yazi is in Terra"], ["kitty", "it runs in a kitty window"], ["niri", "its key, and the rule that floats the dialog"], ["noctalia", "the template writes its colours"], ["bash", "the `y` function"], ["firefox", "the policy that makes Firefox use the desktop's dialogs"], ["qt", "the setting that makes Qt apps use them"]],
+    needs: [["repos", "yazi is in Terra"], ["kitty", "it runs in a kitty window"], ["niri", "its key, and the rule that floats the dialog"], ["noctalia", "the template writes its colours"], ["bash", "the `y` function"], ["firefox", "the policy that makes Firefox use the desktop's dialogs"], ["qt", "the setting that makes Qt apps use them"], ["p-defaultapps", "where the user changes the program that opens folders afterwards"]],
     note: ["Dialogs go through a backend, `xdg-desktop-portal-termfilechooser`, which is not in Fedora: it comes from the COPR its own README names. An app only gets yazi if it asks the desktop for its dialog; Firefox, GTK and Qt apps are each told to (tested on Fedora 45 with Chromium and Firefox).",
            "yazi cannot import a second config folder, so our settings are copied to `~/.config/yazi/` only where there is none, as with Joplin's keymap.",
            "\"Show in folder\" is answered by a short script of ours. Nautilus registers for the same request; a registration in the home folder is found first. On a desktop that is already running it takes effect at the next login."] },
@@ -2188,8 +2193,12 @@ const FOLDER = {
     "Adds `kitty` to the built-in template list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`. Noctalia then writes the colours and adds its own include to the user's kitty config."
    ],
    [
-    "sudo dnf install -y kitty",
-    "Installs kitty."
+    "sudo dnf install -y kitty xdg-terminal-exec",
+    "Installs kitty, and the small program the desktop asks which terminal to start when an app says only \"run me in a terminal\"."
+   ],
+   [
+    "sudo ln -sf \"$PWD/xdg_terminals.list\" /etc/xdg/xdg-terminals.list",
+    "Links our list, which names kitty, to where that program looks for a system's default. Without it such apps open in whatever terminal the desktop finds first. A list of your own in `~/.config/xdg-terminals.list` is read instead of it."
    ]
   ],
   "files": [
@@ -2201,6 +2210,11 @@ const FOLDER = {
    [
     "niri.kdl",
     "ff-kitty-1",
+    ""
+   ],
+   [
+    "xdg_terminals.list",
+    "ff-kitty-2",
     ""
    ]
   ]
@@ -2542,6 +2556,22 @@ const FOLDER = {
    [
     "set_value qt6ct Appearance/standard_dialogs xdgdesktopportal",
     "Sets qt6ct's dialog setting so that Qt apps ask the desktop for their \"Open\" and \"Save\" dialogs too."
+   ],
+   [
+    "if ! recorded once yazi file_manager; then",
+    "Asks the record whether yazi was made the program that opens folders before. The two lines below run only the first time, so a later choice of the user's stays."
+   ],
+   [
+    "    xdg-mime default yazi.desktop inode/directory",
+    "Makes yazi the program that opens folders."
+   ],
+   [
+    "    [ \"$(xdg-mime query default inode/directory)\" = yazi.desktop ] && record_add once yazi file_manager",
+    "Notes it in the record, but only if it took: if the default is still something else, nothing is noted and the next install tries again."
+   ],
+   [
+    "fi",
+    "The end of the choice."
    ]
   ],
   "files": [

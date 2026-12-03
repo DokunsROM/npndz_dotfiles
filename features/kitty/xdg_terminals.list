@@ -1,0 +1,3 @@
+# The terminal the desktop starts for an app that asks to run in one, such as
+# btop, Neovim or yazi opened from the launcher. xdg-terminal-exec reads this.
+kitty.desktop
