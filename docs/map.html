@@ -821,7 +821,14 @@ environment {
 # Left to itself kitty picks SemiBold for bold text, which is hard to tell
 # from regular. Name the Bold faces.
 bold_font        JetBrains Mono Bold
-bold_italic_font JetBrains Mono Bold Italic</script>
+bold_italic_font JetBrains Mono Bold Italic
+
+# The icons in yazi, eza and Neovim are characters from Unicode's private-use
+# ranges. kitty has a font of its own for them, but turns to it only when no
+# installed font has the character, and one of Fedora's fonts has other shapes
+# at some of the same places: a few folder icons came out as stray letters.
+# Naming kitty's font for those ranges makes it the one that is used.
+symbol_map U+E000-U+F8FF,U+F0000-U+FFFFF Symbols Nerd Font Mono</script>
 
 <script type="text/plain" id="ff-kitty-1">binds {
     // #"Apps and Panels"
