@@ -1,0 +1,9 @@
+// Bitwarden's own window, the extension popped out of Chromium, floats at about
+// the size of the extension's panel instead of taking a column. Chromium names
+// the window after the extension's ID.
+window-rule {
+    match app-id="^chrome-nngceckbapebfimnlniiiahkandclblb-"
+    open-floating true
+    default-column-width { fixed 480; }
+    default-window-height { fixed 720; }
+}

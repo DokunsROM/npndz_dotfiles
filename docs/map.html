@@ -652,6 +652,16 @@ unlock_position = "auto"</script>
   }
 }</script>
 
+<script type="text/plain" id="ff-bitwarden-3">// Bitwarden's own window, the extension popped out of Chromium, floats at about
+// the size of the extension's panel instead of taking a column. Chromium names
+// the window after the extension's ID.
+window-rule {
+    match app-id="^chrome-nngceckbapebfimnlniiiahkandclblb-"
+    open-floating true
+    default-column-width { fixed 480; }
+    default-window-height { fixed 720; }
+}</script>
+
 <script type="text/plain" id="ff-p-login-0"># A 12-hour clock, and the date written out. The default date format is the
 # weekday followed by the region's own date. In some regions that date already
 # starts with the weekday, so the default shows it twice.
@@ -1949,6 +1959,10 @@ const FOLDER = {
    ],
    [
     "tell_user \"Proton VPN: sign in from its panel (/p proton).\"",
+   [
+    "niri_add_config",
+    "Adds `include \"~/.local/share/npndz_dotfiles/personal/bitwarden/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`. The file makes Bitwarden's popped-out window float."
+   ],
     "Adds that line to the list of steps shown to the user at the end."
    ]
   ],
@@ -2001,6 +2015,11 @@ const FOLDER = {
     "Ayu_Mirage.json",
     null,
     "The Ayu Mirage palette, with Noctalia's Ayu accents and wider surface steps. Noctalia names a palette after its file, so this is the name it shows. Not written out here."
+   ],
+   [
+    "niri.kdl",
+    "ff-bitwarden-3",
+    ""
    ],
    [
     "noctalia.toml",

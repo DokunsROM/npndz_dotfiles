@@ -1,5 +1,6 @@
 noctalia_add_config
 noctalia_add_plugin noctalia/bitwarden
+niri_add_config
 curl -fsSL -o /tmp/bw.zip "https://bitwarden.com/download/?app=cli&platform=linux"
 unzip -q -o /tmp/bw.zip bw -d ~/.local/bin
 chmod +x ~/.local/bin/bw
