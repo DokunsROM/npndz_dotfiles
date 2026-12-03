@@ -3,6 +3,10 @@
 -- Format only on request (<leader>cf), never on save.
 vim.g.autoformat = false
 
+-- No swap files: no ".swp" beside the work, and no "swap file already exists" question when a file is open
+-- in two sessions. What they were for, getting unsaved work back after a crash, is given up.
+vim.opt.swapfile = false
+
 -- `nvim <folder>` starts in that folder with the dashboard, the same as running
 -- plain `nvim` inside it, instead of opening the file explorer. The explorer
 -- is still on <leader>e.
