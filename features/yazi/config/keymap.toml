@@ -1,0 +1,16 @@
+# y also puts the files on the desktop's clipboard, as a file manager does, so
+# they can be pasted into other apps. yazi's own copy still happens.
+[[mgr.prepend_keymap]]
+on   = "y"
+run  = [ 'shell -- for path in %s; do echo "file://$path"; done | wl-copy -t text/uri-list', "yank" ]
+desc = "Copy the selected files, to the desktop's clipboard too"
+
+[[mgr.prepend_keymap]]
+on   = "!"
+run  = 'shell "$SHELL" --block'
+desc = "Open a shell in this folder"
+
+[[mgr.prepend_keymap]]
+on   = "M"
+run  = "plugin mount"
+desc = "Mount, unmount and eject drives"

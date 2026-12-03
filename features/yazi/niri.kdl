@@ -1,0 +1,20 @@
+binds {
+    // #"Apps and Panels"
+    Mod+E hotkey-overlay-title="Open the File Manager: yazi" { spawn "kitty" "yazi"; }
+}
+
+// GTK apps draw their own "Open" and "Save" dialogs unless told to ask the desktop.
+// The first is for GTK 4, the second for GTK 3.
+environment {
+    GDK_DEBUG "portals"
+    GTK_USE_PORTAL "1"
+}
+
+// The terminal that an "Open" or "Save" dialog runs in (file_chooser.conf gives it
+// this name): floating in the middle of the screen, like the dialog it stands in for.
+window-rule {
+    match app-id="^file_chooser$"
+    open-floating true
+    default-column-width { proportion 0.6; }
+    default-window-height { proportion 0.7; }
+}

@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Answers the desktop's "show this in the file manager" request with yazi.
+
+A browser's "Show in folder", and the same button in other apps, does not start
+a file manager itself. It sends a request to whichever program has taken the
+name org.freedesktop.FileManager1 on the session's message bus. This takes that
+name, and opens a kitty window with yazi on what was asked for.
+
+The desktop starts it when the first request arrives (the feature's install
+script registers it for that), and it exits by itself after a quiet minute.
+"""
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+
+BUS_NAME = "org.freedesktop.FileManager1"
+OBJECT_PATH = "/org/freedesktop/FileManager1"
+# The three requests of the File Manager interface. Each carries a list of file
+# addresses ("file:///home/sam/a.txt") and a start-up id, which is not used here.
+INTERFACE = """
+<node>
+  <interface name="org.freedesktop.FileManager1">
+    <method name="ShowFolders">
+      <arg type="as" name="addresses" direction="in"/>
+      <arg type="s" name="startup_id" direction="in"/>
+    </method>
+    <method name="ShowItems">
+      <arg type="as" name="addresses" direction="in"/>
+      <arg type="s" name="startup_id" direction="in"/>
+    </method>
+    <method name="ShowItemProperties">
+      <arg type="as" name="addresses" direction="in"/>
+      <arg type="s" name="startup_id" direction="in"/>
+    </method>
+  </interface>
+</node>
+"""
+QUIET_SECONDS = 60
+
+main_loop = GLib.MainLoop()
+quiet_timer = None
+
+
+def exit_after_a_quiet_minute():
+    """Starts the countdown to exit again, from now."""
+    global quiet_timer
+    if quiet_timer is not None:
+        GLib.source_remove(quiet_timer)
+    quiet_timer = GLib.timeout_add_seconds(QUIET_SECONDS, main_loop.quit)
+
+
+def show_in_yazi(connection, sender, object_path, interface_name, method_name, parameters, invocation):
+    """Opens yazi on what one request names. All three requests are answered the same way:
+    given a folder, yazi opens inside it; given a file, yazi opens its folder with the file under the cursor."""
+    addresses, _startup_id = parameters.unpack()
+    paths = [Gio.File.new_for_uri(address).get_path() for address in addresses]
+    paths = [path for path in paths if path]
+    if paths:
+        subprocess.Popen(["kitty", "yazi", *paths])
+    invocation.return_value(None)
+    exit_after_a_quiet_minute()
+
+
+def serve(connection, name):
+    interface = Gio.DBusNodeInfo.new_for_xml(INTERFACE).interfaces[0]
+    connection.register_object(OBJECT_PATH, interface, show_in_yazi)
+
+
+# Another file manager already holding the name is asked to give it up, and one started later may take it back.
+name_flags = Gio.BusNameOwnerFlags.REPLACE | Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT
+Gio.bus_own_name(Gio.BusType.SESSION, BUS_NAME, name_flags, serve, None, lambda connection, name: main_loop.quit())
+exit_after_a_quiet_minute()
+main_loop.run()
+sys.exit(0)

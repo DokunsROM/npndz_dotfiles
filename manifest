@@ -21,6 +21,7 @@ features/btop
 features/node
 features/neovim
 features/lazygit
+features/yazi
 features/firefox
 features/amd_video
 features/update_downloads

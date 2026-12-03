@@ -930,6 +930,80 @@ lua/npndz/plugins/bufferline.lua  tab bar in the theme's colours (46 lines)
 lua/npndz/plugins/picker.lua      hidden files show in the file finder, text
                                   search and explorer (15 lines)</script>
 
+<script type="text/plain" id="ff-yazi-0"># y: yazi, and when it is quit the shell is in the folder yazi was showing.
+# Plain "yazi" leaves the shell where it started. This is the function yazi's
+# own docs suggest: yazi writes its last folder to a file, and this reads it.
+y() {
+    local last_folder_file last_folder
+    last_folder_file=$(mktemp -t "yazi-cwd.XXXXXX")
+
+    command yazi "$@" --cwd-file="$last_folder_file"
+
+    # The file holds the path with no newline at its end, so it is read whole.
+    IFS= read -r -d '' last_folder < "$last_folder_file"
+    rm -f -- "$last_folder_file"
+
+    if [ -d "$last_folder" ] && [ "$last_folder" != "$PWD" ]; then
+        cd -- "$last_folder"
+    fi
+}</script>
+
+<script type="text/plain" id="ff-yazi-1">binds {
+    // #"Apps and Panels"
+    Mod+E hotkey-overlay-title="Open the File Manager: yazi" { spawn "kitty" "yazi"; }
+}
+
+// GTK apps draw their own "Open" and "Save" dialogs unless told to ask the desktop.
+// The first is for GTK 4, the second for GTK 3.
+environment {
+    GDK_DEBUG "portals"
+    GTK_USE_PORTAL "1"
+}
+
+// The terminal that an "Open" or "Save" dialog runs in (file_chooser.conf gives it
+// this name): floating in the middle of the screen, like the dialog it stands in for.
+window-rule {
+    match app-id="^file_chooser$"
+    open-floating true
+    default-column-width { proportion 0.6; }
+    default-window-height { proportion 0.7; }
+}</script>
+
+<script type="text/plain" id="ff-yazi-2">{
+  "policies": {
+    "Preferences": {
+      "widget.use-xdg-desktop-portal.file-picker": {
+        "Value": 1,
+        "Status": "default"
+      }
+    }
+  }
+}</script>
+
+<script type="text/plain" id="ff-yazi-3"># Which program answers each kind of request an app sends to the desktop.
+# The file chooser line is ours: "Open" and "Save" dialogs open yazi.
+#
+# xdg-desktop-portal reads one such file and does not join two, so the other
+# lines repeat niri's own, from /usr/share/xdg-desktop-portal/niri-portals.conf.
+[preferred]
+default=gnome;gtk;
+org.freedesktop.impl.portal.Access=gtk;
+org.freedesktop.impl.portal.Notification=gtk;
+org.freedesktop.impl.portal.Secret=oo7-portal;gnome-keyring;
+org.freedesktop.impl.portal.FileChooser=termfilechooser;</script>
+
+<script type="text/plain" id="ff-yazi-4">; Settings of xdg-desktop-portal-termfilechooser, which opens a terminal file
+; manager where an app asks for an "Open" or "Save" dialog.
+[filechooser]
+; The package's own script that starts yazi and hands back what was picked.
+cmd=yazi-wrapper.sh
+default_dir=$HOME
+; The terminal it runs in. The name is what the niri rule in niri.kdl matches.
+env=TERMCMD=kitty --class file_chooser
+; Start where the app suggests: its last folder, or the file being saved.
+open_mode=suggested
+save_mode=suggested</script>
+
 <script type="text/plain" id="ff-lazygit-0"># Side-by-side diffs through delta, showing the whole file and not only a few
 # lines around each change. In lazygit, | switches between the two views
 # below: long lines cut off at the edge, and long lines wrapped. { and }
@@ -1370,7 +1444,7 @@ const F = [
     note: ["The plugin's default tool, hyprpicker, is not packaged for Fedora, so it is set to `grim` and `slurp`."] },
   { id: "bitwarden", g: "tools", personal: true, name: "Bitwarden", tag: "launcher plugin and browser extension",
     what: "The `bw` command, a launcher plugin, and the extension in the main browser.",
-    needs: [["noctalia", "the plugin"], ["firefox", "the extension goes here by default"], ["chromium", "or here, when Chromium is installed"]] },
+    needs: [["noctalia", "the plugin"], ["niri", "the window rule that floats its popped-out window"], ["firefox", "the extension goes here by default"], ["chromium", "or here, when Chromium is installed"]] },
   { id: "protonvpn", g: "tools", personal: true, name: "Proton VPN", tag: "CLI and a panel",
     what: "Proton's command-line client and a VPN panel.",
     needs: [["noctalia", "the plugin"]] },
@@ -1429,6 +1503,12 @@ const F = [
   { id: "lazygit", g: "apps", name: "lazygit", tag: "with delta",
     what: "The git interface, with side-by-side diffs through delta.",
     needs: [] },
+  { id: "yazi", g: "terminal", name: "yazi", tag: "file manager, and the Open and Save dialogs",
+    what: "The yazi file manager in the terminal, in the palette's colours, and as the desktop's file manager: apps' \"Open\" and \"Save\" dialogs open it, and so does \"Show in folder\".",
+    needs: [["repos", "yazi is in Terra"], ["kitty", "it runs in a kitty window"], ["niri", "its key, and the rule that floats the dialog"], ["noctalia", "the template writes its colours"], ["bash", "the `y` function"], ["firefox", "the policy that makes Firefox use the desktop's dialogs"], ["qt", "the setting that makes Qt apps use them"]],
+    note: ["Dialogs go through a backend, `xdg-desktop-portal-termfilechooser`, which is not in Fedora: it comes from the COPR its own README names. An app only gets yazi if it asks the desktop for its dialog; Firefox, GTK and Qt apps are each told to (tested on Fedora 45 with Chromium and Firefox).",
+           "yazi cannot import a second config folder, so our settings are copied to `~/.config/yazi/` only where there is none, as with Joplin's keymap.",
+           "\"Show in folder\" is answered by a short script of ours. Nautilus registers for the same request; a registration in the home folder is found first. On a desktop that is already running it takes effect at the next login."] },
   { id: "firefox", g: "apps", name: "Firefox", tag: "themed, the default browser",
     what: "Firefox in the palette's colours through the Pywalfox extension, with DuckDuckGo as the search engine. The default browser unless Chromium is installed.",
     needs: [["palette", "the template carries the colours"], ["noctalia", "its helper sends them to Firefox"], ["niri", "window rules"]],
@@ -1880,6 +1960,10 @@ const FOLDER = {
     "Adds it to the plugin list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
    ],
    [
+    "niri_add_config",
+    "Adds `include \"~/.local/share/npndz_dotfiles/personal/bitwarden/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`. The file makes Bitwarden's popped-out window float."
+   ],
+   [
     "curl -fsSL -o /tmp/bw.zip \"https://bitwarden.com/download/?app=cli&platform=linux\"",
     "Downloads Bitwarden's command-line tool, which the plugin uses. It is not packaged for Fedora."
    ],
@@ -1931,6 +2015,11 @@ const FOLDER = {
     "chromium_policy.json",
     "ff-bitwarden-2",
     ""
+   ],
+   [
+    "niri.kdl",
+    "ff-bitwarden-3",
+    ""
    ]
   ]
  },
@@ -1959,10 +2048,6 @@ const FOLDER = {
    ],
    [
     "tell_user \"Proton VPN: sign in from its panel (/p proton).\"",
-   [
-    "niri_add_config",
-    "Adds `include \"~/.local/share/npndz_dotfiles/personal/bitwarden/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`. The file makes Bitwarden's popped-out window float."
-   ],
     "Adds that line to the list of steps shown to the user at the end."
    ]
   ],
@@ -2015,11 +2100,6 @@ const FOLDER = {
     "Ayu_Mirage.json",
     null,
     "The Ayu Mirage palette, with Noctalia's Ayu accents and wider surface steps. Noctalia names a palette after its file, so this is the name it shows. Not written out here."
-   ],
-   [
-    "niri.kdl",
-    "ff-bitwarden-3",
-    ""
    ],
    [
     "noctalia.toml",
@@ -2392,6 +2472,116 @@ const FOLDER = {
    ]
   ]
  },
+ "yazi": {
+  "dir": "yazi",
+  "script": [
+   [
+    "[ -d ~/.config/yazi ] || cp -r config ~/.config/yazi",
+    "Copies our yazi settings into `~/.config/yazi/`, but only if that folder is not there yet. yazi reads one config folder and cannot import a second, so a folder you already have is left as it is."
+   ],
+   [
+    "bash_add_config",
+    "Adds a line that sources `~/.local/share/npndz_dotfiles/features/yazi/bash.sh` to `~/.local/state/npndz_dotfiles/bash/config.sh`. The file defines `y`: yazi, leaving the shell in the folder yazi was showing when it was quit."
+   ],
+   [
+    "niri_add_config",
+    "Adds `include \"~/.local/share/npndz_dotfiles/features/yazi/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`. The file holds the key that opens yazi, the rule that floats the file dialog's window, and the setting that makes GTK apps ask the desktop for their dialogs."
+   ],
+   [
+    "firefox_add_policy firefox_policy.json",
+    "Adds the policy that makes Firefox ask the desktop for its \"Open\" and \"Save\" dialogs to the Firefox policies this install is building."
+   ],
+   [
+    "noctalia_add_theme_template community yazi",
+    "Turns on Noctalia's community template for yazi, which writes yazi's colours from the palette."
+   ],
+   [
+    "sudo dnf copr enable -y mo-k12/personal",
+    "Adds the repository that packages the dialog backend. It is the one the backend's own README gives for Fedora."
+   ],
+   [
+    "sudo dnf install -y yazi xdg-desktop-portal-termfilechooser",
+    "Installs yazi (from Terra) and the backend that opens it where an app asks for an \"Open\" or \"Save\" dialog."
+   ],
+   [
+    "ya pkg install",
+    "Has yazi fetch the plugins named in `~/.config/yazi/package.toml`, each at the revision noted there: the full border, and the list of drives to mount."
+   ],
+   [
+    "mkdir -p ~/.local/bin",
+    "Makes sure the folder for your own commands is there."
+   ],
+   [
+    "curl -fsSL -o /tmp/resvg.tar.gz \"https://github.com/linebender/resvg/releases/latest/download/resvg-linux-$(uname -m).tar.gz\"",
+    "Downloads resvg, the program yazi uses to preview SVG files, from its own project: Fedora has no package for it. `$(uname -m)` picks the build for this machine's processor."
+   ],
+   [
+    "tar -xzf /tmp/resvg.tar.gz -C ~/.local/bin resvg",
+    "Takes the `resvg` command out of the download and puts it in `~/.local/bin`."
+   ],
+   [
+    "sudo mkdir -p /etc/xdg-desktop-portal /etc/xdg/xdg-desktop-portal-termfilechooser",
+    "Makes the two folders where system-wide defaults for the desktop's dialogs go."
+   ],
+   [
+    "sudo ln -sf \"$PWD/portals.conf\" /etc/xdg-desktop-portal/niri-portals.conf",
+    "Links our list of which program answers which request to where the desktop looks for a system's default. A file of your own under `~/.config/xdg-desktop-portal/` is read instead of it."
+   ],
+   [
+    "sudo ln -sf \"$PWD/file_chooser.conf\" /etc/xdg/xdg-desktop-portal-termfilechooser/config",
+    "Links the backend's settings to where it looks for a system's default: use yazi, in a kitty window. A file of your own under `~/.config/xdg-desktop-portal-termfilechooser/` is read instead of it."
+   ],
+   [
+    "mkdir -p ~/.local/share/dbus-1/services",
+    "Makes the folder where a user's own background services are registered."
+   ],
+   [
+    "printf '[D-BUS Service]\\nName=org.freedesktop.FileManager1\\nExec=%s\\n' \"$PWD/file_manager_service\" > ~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service",
+    "Registers our `file_manager_service` script as the program that answers \"show this in the file manager\", so a browser's \"Show in folder\" opens yazi. The file needs the script's full path, so it is written here."
+   ],
+   [
+    "set_value qt6ct Appearance/standard_dialogs xdgdesktopportal",
+    "Sets qt6ct's dialog setting so that Qt apps ask the desktop for their \"Open\" and \"Save\" dialogs too."
+   ]
+  ],
+  "files": [
+   [
+    "bash.sh",
+    "ff-yazi-0",
+    ""
+   ],
+   [
+    "niri.kdl",
+    "ff-yazi-1",
+    ""
+   ],
+   [
+    "firefox_policy.json",
+    "ff-yazi-2",
+    ""
+   ],
+   [
+    "portals.conf",
+    "ff-yazi-3",
+    ""
+   ],
+   [
+    "file_chooser.conf",
+    "ff-yazi-4",
+    ""
+   ],
+   [
+    "file_manager_service",
+    null,
+    "Our script that answers \"show this in the file manager\" by opening a kitty window with yazi on the file. 78 lines of Python, not written out here."
+   ],
+   [
+    "config/",
+    null,
+    "A folder: yazi's settings, copied to `~/.config/yazi/` where there is none. `yazi.toml` shows dotfiles; `keymap.toml` adds three keys (`y` also copies to the desktop's clipboard, `!` opens a shell in the folder, `M` lists drives to mount); `theme.toml` gives square shapes; `init.lua` turns on the full border; `package.toml` names the two plugins and their revisions."
+   ]
+  ]
+ },
  "firefox": {
   "dir": "firefox",
   "script": [
@@ -2634,7 +2824,7 @@ const FOLDER = {
 };
 
 // The manifest: every folder that is installed, in the order they run.
-const MANIFEST = ["repos", "fonts", "niri", "noctalia", "palette", "greeter", "p-displays", "screenshots", "p-defaultapps", "p-recorder", "p-cheatsheet", "p-colorpicker", "gtk", "qt", "kitty", "bash", "fastfetch", "btop", "nvm", "nvim", "lazygit", "firefox", "gpu", "updates", "keyring", "chromium", "bitwarden", "protonvpn", "tailscale", "claude", "vue-devtools", "vimium", "joplin", "p-login", "p-mine"];
+const MANIFEST = ["repos", "fonts", "niri", "noctalia", "palette", "greeter", "p-displays", "screenshots", "p-defaultapps", "p-recorder", "p-cheatsheet", "p-colorpicker", "gtk", "qt", "kitty", "bash", "fastfetch", "btop", "nvm", "nvim", "lazygit", "yazi", "firefox", "gpu", "updates", "keyring", "chromium", "bitwarden", "protonvpn", "tailscale", "claude", "vue-devtools", "vimium", "joplin", "p-login", "p-mine"];
 
 const WHEN = { install: "At install", desktop: "Once, with the desktop running", user: "Left for the user" };
 
