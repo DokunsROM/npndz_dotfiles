@@ -677,6 +677,26 @@ date_format = "%A, %d %B %Y"</script>
   }
 }</script>
 
+<script type="text/plain" id="ff-vimium-0">{
+  "policies": {
+    "ExtensionSettings": {
+      "{d7742d87-e61d-4b78-b8a1-b469842139fa}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/vimium-ff/latest.xpi"
+      }
+    }
+  }
+}</script>
+
+<script type="text/plain" id="ff-vimium-1">{
+  "ExtensionSettings": {
+    "dbepggeogbaibhgnhhndojpepiihcmeb": {
+      "installation_mode": "normal_installed",
+      "update_url": "https://clients2.google.com/service/update2/crx"
+    }
+  }
+}</script>
+
 <script type="text/plain" id="ff-p-mine-0"># Personal Noctalia settings. Where this file and a feature's file set
 # the same value, this one wins, because the manifest lists it later.
 
@@ -1409,7 +1429,11 @@ const F = [
   { id: "vue-devtools", g: "apps", personal: true, name: "Vue.js devtools", tag: "Chromium extension",
     what: "The Vue.js devtools extension, installed in Chromium by policy.",
     needs: [["chromium", "the extension is installed there"]],
-    note: ["It shares one policy file with Bitwarden's extension. Chromium does not join two files that set the same policy: the later file replaces the earlier one (tested)."] },
+    note: ["It shares one policy file with the other extensions installed in Chromium. Chromium does not join two files that set the same policy: the later file replaces the earlier one (tested)."] },
+  { id: "vimium", g: "apps", personal: true, name: "Vimium", tag: "extension in both browsers",
+    what: "The Vimium extension, installed in Firefox and in Chromium by policy: vim-style keys for moving around web pages and following links.",
+    needs: [["firefox", "the extension is installed there"], ["chromium", "and there"]],
+    note: ["Each browser has one policy file, and the entry joins the other extensions' in it."] },
   { id: "joplin", g: "terminal", personal: true, name: "Joplin", tag: "notes in the terminal",
     what: "Joplin's terminal app, with vim-style keys, opening notes in Neovim.",
     needs: [["nvm", "it is a Node package"], ["nvim", "notes open in it"]],
@@ -2467,6 +2491,31 @@ const FOLDER = {
    ]
   ]
  },
+ "vimium": {
+  "dir": "vimium",
+  "script": [
+   [
+    "firefox_add_policy firefox_policy.json",
+    "Adds the policy that makes Firefox install the extension to the Firefox policies this install is building. They reach Firefox's one policy file when the install finishes."
+   ],
+   [
+    "chromium_add_policy chromium_policy.json",
+    "The same for Chromium: the entry goes into the Chromium policies this install is building, and reaches our one Chromium policy file when the install finishes."
+   ]
+  ],
+  "files": [
+   [
+    "firefox_policy.json",
+    "ff-vimium-0",
+    ""
+   ],
+   [
+    "chromium_policy.json",
+    "ff-vimium-1",
+    ""
+   ]
+  ]
+ },
  "joplin": {
   "dir": "joplin",
   "script": [
@@ -2566,7 +2615,7 @@ const FOLDER = {
 };
 
 // The manifest: every folder that is installed, in the order they run.
-const MANIFEST = ["repos", "fonts", "niri", "noctalia", "palette", "greeter", "p-displays", "screenshots", "p-defaultapps", "p-recorder", "p-cheatsheet", "p-colorpicker", "gtk", "qt", "kitty", "bash", "fastfetch", "btop", "nvm", "nvim", "lazygit", "firefox", "gpu", "updates", "keyring", "chromium", "bitwarden", "protonvpn", "tailscale", "claude", "vue-devtools", "joplin", "p-login", "p-mine"];
+const MANIFEST = ["repos", "fonts", "niri", "noctalia", "palette", "greeter", "p-displays", "screenshots", "p-defaultapps", "p-recorder", "p-cheatsheet", "p-colorpicker", "gtk", "qt", "kitty", "bash", "fastfetch", "btop", "nvm", "nvim", "lazygit", "firefox", "gpu", "updates", "keyring", "chromium", "bitwarden", "protonvpn", "tailscale", "claude", "vue-devtools", "vimium", "joplin", "p-login", "p-mine"];
 
 const WHEN = { install: "At install", desktop: "Once, with the desktop running", user: "Left for the user" };
 

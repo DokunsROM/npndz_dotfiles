@@ -80,6 +80,9 @@ install_with firefox features/firefox personal/bitwarden
 check "a second feature adds to it"             is "$(value $policies policies ExtensionSettings "{446900e4-71c2-419f-a6a7-df9c091e268b}" installation_mode)" normal_installed
 check "and the first one is still there"        is "$(value $policies policies ExtensionSettings pywalfox@frewacom.org installation_mode)" normal_installed
 
+install_with firefox features/firefox personal/bitwarden personal/vimium
+check "a third feature's extension joins them"  is "$(value $policies policies ExtensionSettings "{d7742d87-e61d-4b78-b8a1-b469842139fa}" installation_mode)" normal_installed
+
 install_with firefox features/firefox
 check "a feature taken out of the manifest loses its entry" fails value $policies policies ExtensionSettings "{446900e4-71c2-419f-a6a7-df9c091e268b}"
 check "and the other feature keeps its own"     is "$(value $policies policies ExtensionSettings pywalfox@frewacom.org installation_mode)" normal_installed
@@ -171,10 +174,14 @@ cd "$here/personal/bitwarden"
 eval "$(lines install.sh '^if command -v chromium-browser' '^fi')"
 cd "$here/personal/vue_devtools"
 source ./install.sh
+cd "$here/personal/vimium"
+source ./install.sh
 finish_policies
 finish_configs
 check "Bitwarden goes to Chromium when it is installed, in a folder made for it" is "$(value $ours ExtensionSettings nngceckbapebfimnlniiiahkandclblb installation_mode)" normal_installed
 check "a second extension is in the same policy"    is "$(value $ours ExtensionSettings nhdogjmejiglipccpnnnanhbledajbpd installation_mode)" normal_installed
+check "Vimium is in the same policy too"            is "$(value $ours ExtensionSettings dbepggeogbaibhgnhhndojpepiihcmeb installation_mode)" normal_installed
+check "and in Firefox's policy file"                is "$(value $FIREFOX_SYSTEM policies ExtensionSettings "{d7742d87-e61d-4b78-b8a1-b469842139fa}" installation_mode)" normal_installed
 check "it is the only file of ours in that folder"  is "$(ls /etc/chromium/policies/managed)" npndz.json
 
 install_with chromium personal/bitwarden
