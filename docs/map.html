@@ -889,10 +889,15 @@ fi</script>
 
 <script type="text/plain" id="ff-nvim-0">lua/npndz/config/options.lua      vim.g.autoformat = false
                                   `nvim <folder>` starts in that folder
-lua/npndz/plugins/colorscheme.lua the colour scheme: tokyonight's own colour
-                                  tokens, each given a palette colour (191 lines)
-lua/npndz/plugins/bufferline.lua  tab bar in palette colours (44 lines)
-lua/lualine/themes/tokyonight-noctalia.lua   status line, from the same tokens (3 lines)</script>
+lua/noctalia.lua                  our colour scheme, "noctalia": reads the
+                                  colours Noctalia wrote, sets every highlight
+                                  group from them, and reloads when the
+                                  palette changes (630 lines)
+lua/lualine/themes/noctalia.lua   status line, in the same colours (27 lines)
+lua/npndz/plugins/colorscheme.lua selects the colour scheme at start-up (4 lines)
+lua/npndz/plugins/bufferline.lua  tab bar in the theme's colours (46 lines)
+lua/npndz/plugins/picker.lua      hidden files show in the file finder, text
+                                  search and explorer (15 lines)</script>
 
 <script type="text/plain" id="ff-lazygit-0"># Side-by-side diffs through delta, showing the whole file and not only a few
 # lines around each change. In lazygit, | switches between the two views
@@ -1121,9 +1126,9 @@ PY
 sudo env PKEXEC_UID="$(id -u)" noctalia-greeter-apply-appearance --sync "$stage"
 rm -rf "$stage"</script>
 
-<script type="text/plain" id="ff-nvim-spec">-- Our preset: this feature's folder, loaded as a local plugin.
--- Its settings are the files in lua/npndz/plugins/, and its options are
--- lua/npndz/config/options.lua, run when the plugin loads at start-up.
+<script type="text/plain" id="ff-nvim-spec">-- This feature's folder, loaded as a local plugin. That puts three things in Neovim's reach:
+-- our settings, the files in lua/npndz/plugins/; our options, lua/npndz/config/options.lua, run when
+-- the plugin loads at start-up; and our colour scheme, colors/noctalia.lua with lua/noctalia.lua.
 return {
   {
     dir = vim.fn.expand("~/.local/share/npndz_dotfiles/features/neovim"),
@@ -1387,8 +1392,8 @@ const F = [
   { id: "nvim", g: "apps", name: "Neovim", tag: "LazyVim",
     what: "Neovim with LazyVim, coloured from the palette.",
     needs: [["palette", "our template renders its colours"], ["lazygit", "opened inside it"]],
-    note: ["The palette file Neovim reads is created empty at install, because Neovim is started during the install, before Noctalia has run. While it is empty our colour scheme leaves tokyonight as it comes, and recolours when Noctalia fills the file and signals Neovim (tested).",
-           "That file is `~/.local/state/npndz_dotfiles/nvim/palette.lua`. One small file of ours, `lua/npndz/palette.lua`, reads it for the colour scheme, the buffer line and the status line.",
+    note: ["The palette file Neovim reads is created empty at install, because Neovim is started during the install, before Noctalia has run. While it is empty our colour scheme, `noctalia`, leaves Neovim in its own built-in colours, and colours it when Noctalia fills the file and signals Neovim (tested).",
+           "That file is `~/.local/state/npndz_dotfiles/nvim/palette.lua`. The colour scheme, `lua/noctalia.lua`, reads it; the buffer line and the status line get their colours from the colour scheme. The scheme is our own and needs no other theme installed.",
            "The user's own `lua/plugins` folder is loaded only if it exists: the plugin manager stops with an error when told to import a folder that is not there (tested)."] },
   { id: "lazygit", g: "apps", name: "lazygit", tag: "with delta",
     what: "The git interface, with side-by-side diffs through delta.",
@@ -2235,7 +2240,7 @@ const FOLDER = {
   "script": [
    [
     "touch \"$STATE/nvim/palette.lua\"",
-    "Creates `~/.local/state/npndz_dotfiles/nvim/palette.lua`, empty, if it is not there yet. Neovim is started later in this script, before Noctalia has ever run, so the file has to exist. While it is empty our colour scheme skips its recolouring. Noctalia fills it in at first login."
+    "Creates `~/.local/state/npndz_dotfiles/nvim/palette.lua`, empty, if it is not there yet. Neovim is started later in this script, before Noctalia has ever run, so the file has to exist. While it is empty our colour scheme sets no colours, and Neovim shows its own. Noctalia fills it in at first login."
    ],
    [
     "nvim_add_config",
@@ -2274,7 +2279,7 @@ const FOLDER = {
    [
     "nvim.lua",
     "ff-nvim-spec",
-    "One plugin spec: it tells the plugin manager to treat this feature's folder as a local plugin, load the settings in `lua/npndz/plugins/`, and run our options when it loads."
+    "One plugin spec: it tells the plugin manager to treat this feature's folder as a local plugin, load the settings in `lua/npndz/plugins/`, and run our options when it loads. Being a plugin is also what lets Neovim find our colour scheme in the folder."
    ],
    [
     "bootstrap.lua",
@@ -2284,12 +2289,17 @@ const FOLDER = {
    [
     "lua/",
     "ff-nvim-0",
-    "A folder: our preset. 258 lines in all, most of it giving palette colours to the theme's colour tokens; the short files are written out. Loaded through `nvim.lua`."
+    "A folder: our preset and our colour scheme. 735 lines in all, 630 of them the colour scheme; the short files are described here. Loaded through `nvim.lua`."
+   ],
+   [
+    "colors/noctalia.lua",
+    null,
+    "One line: it runs the colour scheme in `lua/noctalia.lua`. Neovim finds a colour scheme by its file name in a `colors/` folder, so this file is what makes `:colorscheme noctalia` work."
    ],
    [
     "nvim_palette_template.lua",
     null,
-    "Our template: the palette as a Lua table. 41 lines, not written out here."
+    "Our template: the colour scheme's colours as a Lua table. Each is named for what it colours in Neovim and given a palette colour. This is the one place where a Noctalia colour is mapped to Neovim. 142 lines, not written out here."
    ]
   ]
  },
