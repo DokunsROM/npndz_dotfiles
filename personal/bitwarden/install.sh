@@ -7,8 +7,8 @@ chmod +x ~/.local/bin/bw
 
 # The extension goes to Chromium if it is installed, to Firefox otherwise.
 if command -v chromium-browser >/dev/null; then
-    chromium_add_policy chromium_policy.json
+    chromium_add_policy
 else
-    firefox_add_policy firefox_policy.json
+    firefox_add_policy
 fi
 tell_user "Bitwarden: set the server address if self-hosted, log in to the plugin (/bw), log in to the extension."

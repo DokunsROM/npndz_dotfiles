@@ -65,7 +65,7 @@ install_with() {
     start_configs
     for folder in "$@"; do
         cd "$here/$folder"
-        "${browser}_add_policy" "$(ls | grep -E "^(${browser}_)?policy.json$")"
+        "${browser}_add_policy"
     done
     finish_policies
     finish_configs

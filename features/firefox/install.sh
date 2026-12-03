@@ -1,5 +1,5 @@
 niri_add_config
-firefox_add_policy policy.json
+firefox_add_policy
 noctalia_add_theme_template community pywalfox
 noctalia firefox-theme install
 at_first_login "noctalia firefox-theme update"

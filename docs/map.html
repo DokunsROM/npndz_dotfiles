@@ -1980,7 +1980,7 @@ const FOLDER = {
     "Asks whether Chromium is installed. If it is, the line below runs; if not, the line after `else` does."
    ],
    [
-    "    chromium_add_policy chromium_policy.json",
+    "    chromium_add_policy",
     "Adds the policy that makes Chromium install the extension to the Chromium policies this install is building. They reach our one Chromium policy file when the install finishes."
    ],
    [
@@ -1988,7 +1988,7 @@ const FOLDER = {
     "Otherwise:"
    ],
    [
-    "    firefox_add_policy firefox_policy.json",
+    "    firefox_add_policy",
     "Adds the policy that makes Firefox install the extension to the Firefox policies this install is building. They reach Firefox's policy file when the install finishes."
    ],
    [
@@ -2488,7 +2488,7 @@ const FOLDER = {
     "Adds `include \"~/.local/share/npndz_dotfiles/features/yazi/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`. The file holds the key that opens yazi, the rule that floats the file dialog's window, and the setting that makes GTK apps ask the desktop for their dialogs."
    ],
    [
-    "firefox_add_policy firefox_policy.json",
+    "firefox_add_policy",
     "Adds the policy that makes Firefox ask the desktop for its \"Open\" and \"Save\" dialogs to the Firefox policies this install is building."
    ],
    [
@@ -2590,7 +2590,7 @@ const FOLDER = {
     "Adds `include \"~/.local/share/npndz_dotfiles/features/firefox/niri.kdl\"` to `~/.local/state/npndz_dotfiles/niri/config.kdl`."
    ],
    [
-    "firefox_add_policy policy.json",
+    "firefox_add_policy",
     "Adds these entries to the Firefox policies this install is building, in `~/.local/state/npndz_dotfiles/firefox/policy.json`. They reach `/etc/firefox/policies/policies.json` when the install finishes. Firefox has one policy file and no import."
    ],
    [
@@ -2608,7 +2608,7 @@ const FOLDER = {
   ],
   "files": [
    [
-    "policy.json",
+    "firefox_policy.json",
     "ff-firefox-0",
     ""
    ],
@@ -2688,7 +2688,7 @@ const FOLDER = {
   "dir": "vue_devtools",
   "script": [
    [
-    "chromium_add_policy chromium_policy.json",
+    "chromium_add_policy",
     "Adds the policy that makes Chromium install the extension to the Chromium policies this install is building. They reach our one Chromium policy file when the install finishes."
    ]
   ],
@@ -2704,11 +2704,11 @@ const FOLDER = {
   "dir": "vimium",
   "script": [
    [
-    "firefox_add_policy firefox_policy.json",
+    "firefox_add_policy",
     "Adds the policy that makes Firefox install the extension to the Firefox policies this install is building. They reach Firefox's one policy file when the install finishes."
    ],
    [
-    "chromium_add_policy chromium_policy.json",
+    "chromium_add_policy",
     "The same for Chromium: the entry goes into the Chromium policies this install is building, and reaches our one Chromium policy file when the install finishes."
    ]
   ],
@@ -3000,9 +3000,9 @@ const HELP = [
   ["bash_add_config", "Adds a line that sources the feature's `bash.sh` to bash's config file, `" + ENTRY + "/bash/config.sh`."],
   ["nvim_add_config", "Adds the feature's `nvim.lua` to the plugin specs loaded by Neovim's config file, `" + ENTRY + "/nvim/config.lua`. The file returns plugin specs, in LazyVim's own format."],
   ["lazygit_add_config", "Makes lazygit read the feature's `lazygit.yml` before the user's own."],
-  ["firefox_add_policy", "Adds a file's entries to the Firefox policies this install is building, in `" + ENTRY + "/firefox/policy.json`. When every feature has run they are put into Firefox's one system policy file: what the last install put there is taken out, and what this one built is merged in, so entries that were never ours stay."],
+  ["firefox_add_policy", "Adds the entries of the feature's `firefox_policy.json` to the Firefox policies this install is building, in `" + ENTRY + "/firefox/policy.json`. When every feature has run they are put into Firefox's one system policy file: what the last install put there is taken out, and what this one built is merged in, so entries that were never ours stay."],
   ["greeter_add_config", "Adds the feature's `greeter.toml` to the login screen's settings. The pieces are joined into one file, `" + ENTRY + "/greeter/config.toml`, which is copied to `/var/lib/noctalia-greeter/greeter.toml` when every feature has run. One file, because the login screen cannot load a second."],
-  ["chromium_add_policy", "Adds a file's entries to the Chromium policies this install is building, in `" + ENTRY + "/chromium/policy.json`. When every feature has run they are put into our one Chromium policy file, `/etc/chromium/policies/managed/npndz.json`, in the same way as Firefox's. One file, because Chromium does not join two files that set the same policy."],
+  ["chromium_add_policy", "Adds the entries of the feature's `chromium_policy.json` to the Chromium policies this install is building, in `" + ENTRY + "/chromium/policy.json`. When every feature has run they are put into our one Chromium policy file, `/etc/chromium/policies/managed/npndz.json`, in the same way as Firefox's. One file, because Chromium does not join two files that set the same policy."],
   ["set_value", "Sets one value in the config file of a program that cannot import, and notes it in `" + ENTRY + "/record`. If the value is no longer what the record says, the user changed it and it is left alone. qt6ct is the one program it is used for."],
   ["at_first_login", "Adds a command to the list in `" + ENTRY + "/first_login`, for commands that need the desktop running. The first time it is called, it also adds the one entry to Noctalia's config that runs the list when Noctalia starts. The list and the entry remove themselves once they have run."],
   ["tell_user", "Adds a line to the list of steps shown to the user when the install ends."],
@@ -3106,7 +3106,7 @@ const USER_FILES = {
   nvim:     ["~/.config/nvim/init.lua",         l => `dofile(vim.fn.expand("${l}"))`]
 };
 // The file each _add_config helper looks for in the feature's folder when none is named.
-const OWN_FILE = { niri_add_config: "niri.kdl", noctalia_add_config: "noctalia.toml", kitty_add_config: "kitty.conf", bash_add_config: "bash.sh", nvim_add_config: "nvim.lua", lazygit_add_config: "lazygit.yml", greeter_add_config: "greeter.toml" };
+const OWN_FILE = { niri_add_config: "niri.kdl", noctalia_add_config: "noctalia.toml", kitty_add_config: "kitty.conf", bash_add_config: "bash.sh", nvim_add_config: "nvim.lua", lazygit_add_config: "lazygit.yml", greeter_add_config: "greeter.toml", firefox_add_policy: "firefox_policy.json", chromium_add_policy: "chromium_policy.json" };
 const PROG_FILE = { niri: "/niri/config.kdl", noctalia: "/noctalia/config.toml", kitty: "/kitty/config.conf", bash: "/bash/config.sh", nvim: "/nvim/config.lua" };
 const VALUE_FILE = { qt6ct: "~/.config/qt6ct/qt6ct.conf" };
 

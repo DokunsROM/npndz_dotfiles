@@ -3,7 +3,7 @@
 [ -d ~/.config/yazi ] || cp -r config ~/.config/yazi
 bash_add_config
 niri_add_config
-firefox_add_policy firefox_policy.json
+firefox_add_policy
 noctalia_add_theme_template community yazi
 
 # The portal backend that opens yazi for "Open" and "Save" dialogs is not in
