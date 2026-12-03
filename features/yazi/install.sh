@@ -33,6 +33,10 @@ mkdir -p ~/.local/share/dbus-1/services
 printf '[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=%s\n' "$PWD/file_manager_service" > ~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service
 set_value qt6ct Appearance/standard_dialogs xdgdesktopportal
 
+# Our launcher for yazi, read instead of the package's: see the file.
+mkdir -p ~/.local/share/applications
+ln -sf "$PWD/yazi.desktop" ~/.local/share/applications/yazi.desktop
+
 # Folders open in yazi. Set the first time only, so a later choice of the
 # user's stays. The record tells whether it was done.
 if ! recorded once yazi file_manager; then

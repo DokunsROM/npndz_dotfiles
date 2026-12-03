@@ -1015,6 +1015,21 @@ env=TERMCMD=kitty --class file_chooser
 open_mode=suggested
 save_mode=suggested</script>
 
+<script type="text/plain" id="ff-yazi-5"># yazi's launcher, in place of the one its package ships. That one says only
+# "run in a terminal", and xdg-open, which opens folders for many programs,
+# does not act on that: it starts yazi with no terminal, and nothing appears.
+# This one names kitty. A launcher in the home folder is read instead of the
+# system's of the same name.
+[Desktop Entry]
+Type=Application
+Name=yazi
+Comment=File manager
+Icon=yazi
+Exec=kitty yazi %f
+Terminal=false
+MimeType=inode/directory;
+Categories=System;FileManager;</script>
+
 <script type="text/plain" id="ff-lazygit-0"># Side-by-side diffs through delta, showing the whole file and not only a few
 # lines around each change. In lazygit, | switches between the two views
 # below: long lines cut off at the edge, and long lines wrapped. { and }
@@ -2565,6 +2580,14 @@ const FOLDER = {
     "Sets qt6ct's dialog setting so that Qt apps ask the desktop for their \"Open\" and \"Save\" dialogs too."
    ],
    [
+    "mkdir -p ~/.local/share/applications",
+    "Makes sure the folder for your own launchers is there."
+   ],
+   [
+    "ln -sf \"$PWD/yazi.desktop\" ~/.local/share/applications/yazi.desktop",
+    "Links our launcher for yazi there. It is read instead of the one yazi's package ships, and names kitty outright: the package's says only \"run in a terminal\", which `xdg-open` does not act on, so a folder opened that way showed nothing (tested)."
+   ],
+   [
     "if ! recorded once yazi file_manager; then",
     "Asks the record whether yazi was made the program that opens folders before. The two lines below run only the first time, so a later choice of the user's stays."
    ],
@@ -2605,6 +2628,11 @@ const FOLDER = {
    [
     "file_chooser.conf",
     "ff-yazi-4",
+    ""
+   ],
+   [
+    "yazi.desktop",
+    "ff-yazi-5",
     ""
    ],
    [

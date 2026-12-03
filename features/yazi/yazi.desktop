@@ -1,0 +1,14 @@
+# yazi's launcher, in place of the one its package ships. That one says only
+# "run in a terminal", and xdg-open, which opens folders for many programs,
+# does not act on that: it starts yazi with no terminal, and nothing appears.
+# This one names kitty. A launcher in the home folder is read instead of the
+# system's of the same name.
+[Desktop Entry]
+Type=Application
+Name=yazi
+Comment=File manager
+Icon=yazi
+Exec=kitty yazi %f
+Terminal=false
+MimeType=inode/directory;
+Categories=System;FileManager;
