@@ -620,6 +620,76 @@ picker_tool = "grim_slurp"</script>
     Mod+Shift+C hotkey-overlay-title="Pick a Color" { spawn "noctalia" "msg" "plugin" "oldirtty/color_picker:service" "all" "pick"; }
 }</script>
 
+<script type="text/plain" id="ff-battery-0">#!/bin/bash
+# Reminds the user to charge the laptop, with a notification that stays on
+# screen until it is dismissed or the laptop is plugged in.
+#
+# It is sent when the laptop is unplugged at or below Noctalia's battery warning
+# threshold, and at every 5% from the threshold down: 30, 25, 20 and so on.
+# Each one replaces the one before, so there is never more than one.
+#
+# Noctalia's battery hooks run this with what happened:
+#   battery_reminder unplugged | percent_changed | plugged_in
+
+what_happened=$1
+
+# The ID of the reminder on screen. Replacing or closing a notification needs
+# the ID Noctalia gave it: one we make up is ignored.
+reminder_id_file=$XDG_RUNTIME_DIR/battery_reminder
+reminder_id=$(cat "$reminder_id_file" 2>/dev/null)
+
+if [ "$what_happened" = plugged_in ]; then
+    if [ -n "$reminder_id" ]; then
+        gdbus call --session --dest org.freedesktop.Notifications \
+            --object-path /org/freedesktop/Notifications \
+            --method org.freedesktop.Notifications.CloseNotification "$reminder_id" >/dev/null 2>&1
+        rm -f "$reminder_id_file"
+    fi
+    exit 0
+fi
+
+# UPower's DisplayDevice is all the laptop's batteries seen as one.
+battery=$(upower -i /org/freedesktop/UPower/devices/DisplayDevice)
+state=$(awk '$1 == "state:" { print $2 }' <<< "$battery")
+percent=$(awk '$1 == "percentage:" { print int($2) }' <<< "$battery")
+
+threshold=$(noctalia msg config-get battery.warning_threshold)
+
+[ "$state" = discharging ] || exit 0
+[ "$percent" -le "$threshold" ] || exit 0
+
+if [ "$what_happened" = percent_changed ] && [ $((percent % 5)) -ne 0 ]; then
+    exit 0
+fi
+
+# The text names the threshold and not the percentage, so that it stays true
+# while the battery goes on falling.
+#
+# --expire-time=0 is what keeps it on screen: without it Noctalia takes even a
+# critical notification away after a few seconds.
+notify-send --print-id ${reminder_id:+--replace-id="$reminder_id"} \
+    --urgency=critical --expire-time=0 --app-name=Battery \
+    --icon=noctalia-glyph:battery-exclamation \
+    "Battery low" "Battery is at or below $threshold%." > "$reminder_id_file"</script>
+
+<script type="text/plain" id="ff-battery-1"># A reminder to charge that stays on screen, in place of Noctalia's own
+# "Battery low" notification, which goes away after a few seconds.
+
+[hooks]
+battery_discharging = [ "~/.local/share/npndz_dotfiles/features/battery_reminder/battery_reminder unplugged" ]
+battery_percentage_changed = [ "~/.local/share/npndz_dotfiles/features/battery_reminder/battery_reminder percent_changed" ]
+# Plugged in below a charge limit the battery charges; at or above it, it only
+# waits. Noctalia has one event for each.
+battery_charging = [ "~/.local/share/npndz_dotfiles/features/battery_reminder/battery_reminder plugged_in" ]
+battery_plugged = [ "~/.local/share/npndz_dotfiles/features/battery_reminder/battery_reminder plugged_in" ]
+
+# The reminder has the same sender and title as the notification it replaces,
+# so the filter goes by the text only Noctalia's has: "Battery: 30% remaining".
+# "Battery critically low", which Noctalia sends just before the laptop shuts
+# down, does not match and is still shown.
+[notification.filter]
+battery_low = { enabled = true, match = "Battery", match_content = "% remaining", play_sound = false, save_history = false, show_toast = false }</script>
+
 <script type="text/plain" id="ff-bitwarden-0">[plugin_settings."noctalia/bitwarden"]
 fields_open_near_click = true
 fields_placement = "attached"
@@ -1468,6 +1538,10 @@ const F = [
     what: "Picks a colour from the screen.",
     needs: [["noctalia", "it is a Noctalia plugin"], ["niri", "the key is a niri bind"]],
     note: ["The plugin's default tool, hyprpicker, is not packaged for Fedora, so it is set to `grim` and `slurp`."] },
+  { id: "battery", g: "tools", name: "Battery reminder", tag: "a charge reminder that stays on screen",
+    what: "A reminder to charge. It appears when the laptop is unplugged at or below Noctalia's battery warning threshold, and again at every 5% from there down. It stays on screen until it is dismissed or the laptop is plugged in.",
+    needs: [["noctalia", "Noctalia's battery hooks run the script, and Noctalia shows the reminder"]],
+    note: ["It takes the place of Noctalia's own \"Battery low\" notification, which goes away after a few seconds. That one is hidden with a notification filter."] },
   { id: "bitwarden", g: "tools", personal: true, name: "Bitwarden", tag: "launcher plugin and browser extension",
     what: "The `bw` command, a launcher plugin, and the extension in the main browser.",
     needs: [["noctalia", "the plugin"], ["niri", "the window rule that floats its popped-out window"], ["firefox", "the extension goes here by default"], ["chromium", "or here, when Chromium is installed"]] },
@@ -1971,6 +2045,27 @@ const FOLDER = {
    [
     "niri.kdl",
     "ff-p-colorpicker-1",
+    ""
+   ]
+  ]
+ },
+ "battery": {
+  "dir": "battery_reminder",
+  "script": [
+   [
+    "noctalia_add_config",
+    "Adds `~/.local/share/npndz_dotfiles/features/battery_reminder/noctalia.toml` to the import list in `~/.local/state/npndz_dotfiles/noctalia/config.toml`."
+   ]
+  ],
+  "files": [
+   [
+    "battery_reminder",
+    "ff-battery-0",
+    "A script of ours, run by the battery hooks in this feature's `noctalia.toml`."
+   ],
+   [
+    "noctalia.toml",
+    "ff-battery-1",
     ""
    ]
   ]
@@ -2889,7 +2984,7 @@ const FOLDER = {
 };
 
 // The manifest: every folder that is installed, in the order they run.
-const MANIFEST = ["repos", "fonts", "niri", "noctalia", "palette", "greeter", "p-displays", "screenshots", "p-defaultapps", "p-recorder", "p-cheatsheet", "p-colorpicker", "gtk", "qt", "kitty", "bash", "fastfetch", "btop", "nvm", "nvim", "lazygit", "yazi", "firefox", "gpu", "updates", "keyring", "chromium", "bitwarden", "protonvpn", "tailscale", "claude", "vue-devtools", "vimium", "joplin", "p-login", "p-mine"];
+const MANIFEST = ["repos", "fonts", "niri", "noctalia", "palette", "greeter", "p-displays", "screenshots", "p-defaultapps", "p-recorder", "p-cheatsheet", "p-colorpicker", "battery", "gtk", "qt", "kitty", "bash", "fastfetch", "btop", "nvm", "nvim", "lazygit", "yazi", "firefox", "gpu", "updates", "keyring", "chromium", "bitwarden", "protonvpn", "tailscale", "claude", "vue-devtools", "vimium", "joplin", "p-login", "p-mine"];
 
 const WHEN = { install: "At install", desktop: "Once, with the desktop running", user: "Left for the user" };
 

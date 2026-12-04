@@ -1,0 +1,17 @@
+# A reminder to charge that stays on screen, in place of Noctalia's own
+# "Battery low" notification, which goes away after a few seconds.
+
+[hooks]
+battery_discharging = [ "~/.local/share/npndz_dotfiles/features/battery_reminder/battery_reminder unplugged" ]
+battery_percentage_changed = [ "~/.local/share/npndz_dotfiles/features/battery_reminder/battery_reminder percent_changed" ]
+# Plugged in below a charge limit the battery charges; at or above it, it only
+# waits. Noctalia has one event for each.
+battery_charging = [ "~/.local/share/npndz_dotfiles/features/battery_reminder/battery_reminder plugged_in" ]
+battery_plugged = [ "~/.local/share/npndz_dotfiles/features/battery_reminder/battery_reminder plugged_in" ]
+
+# The reminder has the same sender and title as the notification it replaces,
+# so the filter goes by the text only Noctalia's has: "Battery: 30% remaining".
+# "Battery critically low", which Noctalia sends just before the laptop shuts
+# down, does not match and is still shown.
+[notification.filter]
+battery_low = { enabled = true, match = "Battery", match_content = "% remaining", play_sound = false, save_history = false, show_toast = false }

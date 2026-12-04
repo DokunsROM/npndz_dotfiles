@@ -1,0 +1,51 @@
+#!/bin/bash
+# Reminds the user to charge the laptop, with a notification that stays on
+# screen until it is dismissed or the laptop is plugged in.
+#
+# It is sent when the laptop is unplugged at or below Noctalia's battery warning
+# threshold, and at every 5% from the threshold down: 30, 25, 20 and so on.
+# Each one replaces the one before, so there is never more than one.
+#
+# Noctalia's battery hooks run this with what happened:
+#   battery_reminder unplugged | percent_changed | plugged_in
+
+what_happened=$1
+
+# The ID of the reminder on screen. Replacing or closing a notification needs
+# the ID Noctalia gave it: one we make up is ignored.
+reminder_id_file=$XDG_RUNTIME_DIR/battery_reminder
+reminder_id=$(cat "$reminder_id_file" 2>/dev/null)
+
+if [ "$what_happened" = plugged_in ]; then
+    if [ -n "$reminder_id" ]; then
+        gdbus call --session --dest org.freedesktop.Notifications \
+            --object-path /org/freedesktop/Notifications \
+            --method org.freedesktop.Notifications.CloseNotification "$reminder_id" >/dev/null 2>&1
+        rm -f "$reminder_id_file"
+    fi
+    exit 0
+fi
+
+# UPower's DisplayDevice is all the laptop's batteries seen as one.
+battery=$(upower -i /org/freedesktop/UPower/devices/DisplayDevice)
+state=$(awk '$1 == "state:" { print $2 }' <<< "$battery")
+percent=$(awk '$1 == "percentage:" { print int($2) }' <<< "$battery")
+
+threshold=$(noctalia msg config-get battery.warning_threshold)
+
+[ "$state" = discharging ] || exit 0
+[ "$percent" -le "$threshold" ] || exit 0
+
+if [ "$what_happened" = percent_changed ] && [ $((percent % 5)) -ne 0 ]; then
+    exit 0
+fi
+
+# The text names the threshold and not the percentage, so that it stays true
+# while the battery goes on falling.
+#
+# --expire-time=0 is what keeps it on screen: without it Noctalia takes even a
+# critical notification away after a few seconds.
+notify-send --print-id ${reminder_id:+--replace-id="$reminder_id"} \
+    --urgency=critical --expire-time=0 --app-name=Battery \
+    --icon=noctalia-glyph:battery-exclamation \
+    "Battery low" "Battery is at or below $threshold%." > "$reminder_id_file"
