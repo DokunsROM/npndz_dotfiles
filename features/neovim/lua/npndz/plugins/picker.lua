@@ -1,4 +1,4 @@
--- Dotfiles show up in the file finder, in text search and in the explorer. Git-ignored files stay out.
+-- Dotfiles show up in the file finder, in text search and in the explorer. Git-ignored files show in the explorer only.
 return {
   {
     "folke/snacks.nvim",
@@ -7,7 +7,7 @@ return {
         sources = {
           files = { hidden = true },
           grep = { hidden = true },
-          explorer = { hidden = true },
+          explorer = { hidden = true, ignored = true },
         },
       },
     },
