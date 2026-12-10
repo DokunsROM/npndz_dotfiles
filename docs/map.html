@@ -881,6 +881,11 @@ overview {
 // The file starts empty. Noctalia fills it in at first login and keeps it up to date.
 include "~/.local/state/npndz_dotfiles/niri/background.kdl"</script>
 
+<script type="text/plain" id="ff-gtk-0"># GNOME's clock setting, which GTK apps read: 12-hour, as the bar's clock is.
+# GNOME's own default is 24-hour whatever the region.
+[org/gnome/desktop/interface]
+clock-format='12h'</script>
+
 <script type="text/plain" id="ff-qt-0">// Makes Qt apps take their look from qt6ct.
 environment {
     QT_QPA_PLATFORMTHEME "qt6ct"
@@ -1005,7 +1010,9 @@ lua/lualine/themes/noctalia.lua   status line, in the same colours (27 lines)
 lua/npndz/plugins/colorscheme.lua selects the colour scheme at start-up (4 lines)
 lua/npndz/plugins/bufferline.lua  tab bar in the theme's colours (46 lines)
 lua/npndz/plugins/picker.lua      hidden files show in the file finder, text
-                                  search and explorer (15 lines)</script>
+                                  search and explorer (15 lines)
+lua/npndz/plugins/statusline.lua  the status line's clock in 12-hour time, as
+                                  the bar's clock is (10 lines)</script>
 
 <script type="text/plain" id="ff-kitty-2"># The terminal the desktop starts for an app that asks to run in one, such as
 # btop, Neovim or yazi opened from the launcher. xdg-terminal-exec reads this.
@@ -1560,9 +1567,10 @@ const F = [
            "Noctalia's built-in templates wire themselves in. The niri one adds `include \"noctalia.kdl\"` to `~/.config/niri/config.kdl`, the kitty one adds an include to `kitty.conf`, and the btop one sets btop's theme. The niri one needs `~/.config/niri/config.kdl` to exist: without it, it warns and does nothing."] },
   { id: "fonts", g: "theme", name: "Font", tag: "JetBrains Mono",
     what: "The one font, used by the terminal, Noctalia and the login screen.", needs: [] },
-  { id: "gtk", g: "theme", name: "GTK apps", tag: "dark, palette colours",
-    what: "GTK apps follow the palette and prefer dark.",
-    note: ["Nothing of ours is needed beyond the package. Noctalia's own GTK template selects `adw-gtk3-dark` through gsettings when that theme is installed, and Noctalia's `sync_color_scheme` setting, on by default, keeps the dark preference in step."],
+  { id: "gtk", g: "theme", name: "GTK apps", tag: "dark, palette colours, 12-hour clock",
+    what: "GTK apps follow the palette, prefer dark, and write the time as 12-hour.",
+    note: ["GNOME's clock setting is 24-hour by default whatever the region, and GTK apps such as Files and Calendar read it. Ours is a system default, in `/etc/dconf/db/local.d/`: a choice made in a settings app is the user's own and wins (tested).",
+           "For the colours, nothing of ours is needed beyond the package. Noctalia's own GTK template selects `adw-gtk3-dark` through gsettings when that theme is installed, and Noctalia's `sync_color_scheme` setting, on by default, keeps the dark preference in step."],
     needs: [["palette", "the templates write the colours"]] },
   { id: "qt", g: "theme", name: "Qt apps", tag: "qt6ct, palette colours",
     what: "Qt apps take their colours from qt6ct, which reads a file Noctalia generates.",
@@ -1609,6 +1617,7 @@ const F = [
     needs: [["repos", "yazi is in Terra"], ["kitty", "it runs in a kitty window"], ["niri", "its key, and the rule that floats the dialog"], ["noctalia", "the template writes its colours"], ["bash", "the `y` function"], ["firefox", "the policy that makes Firefox use the desktop's dialogs"], ["qt", "the setting that makes Qt apps use them"], ["p-defaultapps", "where the user changes the program that opens folders afterwards"]],
     note: ["Dialogs go through a backend, `xdg-desktop-portal-termfilechooser`, which is not in Fedora: it comes from the COPR its own README names. An app only gets yazi if it asks the desktop for its dialog; Firefox, GTK and Qt apps are each told to (tested on Fedora 45 with Chromium and Firefox).",
            "yazi cannot import a second config folder, so our settings are copied to `~/.config/yazi/` only where there is none, as with Joplin's keymap.",
+           "yazi writes a file's time as 24-hour whatever the region, with no setting for it. Our `init.lua` writes the time in the list as 12-hour, as the bar's clock is, and a small plugin of ours, `twelve-hour`, does the same for the details shown with Tab (tested).",
            "\"Show in folder\" is answered by a short script of ours. Nautilus registers for the same request; a registration in the home folder is found first. On a desktop that is already running it takes effect at the next login."] },
   { id: "firefox", g: "apps", name: "Firefox", tag: "themed, the default browser",
     what: "Firefox in the palette's colours through the Pywalfox extension, with DuckDuckGo as the search engine. The default browser unless Chromium is installed.",
@@ -2254,9 +2263,23 @@ const FOLDER = {
    [
     "sudo dnf install -y adw-gtk3-theme",
     "Installs the theme Noctalia's GTK template selects."
+   ],
+   [
+    "sudo ln -sf \"$PWD/clock.dconf\" /etc/dconf/db/local.d/npndz_clock",
+    "Links our clock setting, 12-hour, to where GNOME looks for a system's defaults. A choice you make in a settings app is read instead of it."
+   ],
+   [
+    "sudo dconf update",
+    "Rebuilds the database GNOME reads from the files in that folder, so the setting takes effect."
    ]
   ],
-  "files": []
+  "files": [
+   [
+    "clock.dconf",
+    "ff-gtk-0",
+    ""
+   ]
+  ]
  },
  "qt": {
   "dir": "qt_apps",

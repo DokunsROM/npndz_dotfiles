@@ -1,3 +1,9 @@
 [mgr]
 # Dotfiles are listed like any other file.
 show_hidden = true
+
+[plugin]
+# The details shown for a file (Tab) give its times as 12-hour: see
+# plugins/twelve-hour.yazi. The rule fits every kind of file, so that plugin
+# is asked first each time.
+prepend_spotters = [ { mime = "**", run = "twelve-hour" } ]

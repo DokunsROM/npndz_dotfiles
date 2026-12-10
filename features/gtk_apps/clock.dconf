@@ -1,0 +1,4 @@
+# GNOME's clock setting, which GTK apps read: 12-hour, as the bar's clock is.
+# GNOME's own default is 24-hour whatever the region.
+[org/gnome/desktop/interface]
+clock-format='12h'
