@@ -13,6 +13,7 @@ features/screen_recorder
 features/keybind_cheatsheet
 features/colour_picker
 features/battery_reminder
+features/neru
 features/gtk_apps
 features/qt_apps
 features/kitty

@@ -1,0 +1,12 @@
+// Neru waits in the background and draws its labels when a key below asks.
+spawn-at-startup "~/.local/bin/neru" "launch"
+
+// On niri 26.04 a tiled window gets labels over the whole screen, not only
+// over itself: niri does not say where such a window is. A floating or
+// fullscreen window gets its own. niri reports tiled windows in the release
+// after 26.04.
+binds {
+    // #"Mouse by Keyboard"
+    Mod+G hotkey-overlay-title="Click by Label: Neru" { spawn "~/.local/bin/neru" "hints" "--action" "left_click"; }
+    Mod+Shift+G hotkey-overlay-title="Move the Pointer by Quarters: Neru" { spawn "~/.local/bin/neru" "bisect"; }
+}

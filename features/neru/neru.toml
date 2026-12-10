@@ -1,0 +1,69 @@
+#:schema https://raw.githubusercontent.com/y3owk1n/neru/main/schemas/config.schema.json
+
+# Neru's settings. An option left out keeps Neru's default. Every option is in
+# https://github.com/y3owk1n/neru/blob/main/docs/reference/configuration.md
+# Neru does not watch this file: after a change, run "neru config reload".
+#
+# The keys that open Neru are niri binds, not a [hotkeys] table here. On
+# Wayland that table works only for a user in the "input" group.
+
+# Labels come from what is drawn on the screen, not from what each app
+# reports about itself: kitty reports nothing, and browsers little.
+[hints]
+strategy = "segment"
+# The label letters Vimium uses in the browser, so both read the same.
+hint_characters = "sadfjklewcmpgh"
+
+# Neru's own keys for a click where the pointer is, and for holding and
+# letting go of the left button. A label already clicks, and dragging is left
+# to the keyboard's own mouse keys.
+[hints.hotkeys]
+"Shift+L" = "__disabled__"
+"Shift+R" = "__disabled__"
+"Shift+M" = "__disabled__"
+"Shift+I" = "__disabled__"
+"Shift+U" = "__disabled__"
+# Neru's key for a search through the labels' text. Labels read from the
+# screen's pixels carry no text, so the search could never find one.
+"/" = "__disabled__"
+# q leaves the mode, in place of Neru's Escape.
+q = "idle"
+"Escape" = "__disabled__"
+
+# A modifier held on a label's last letter picks the other buttons. Ctrl is
+# the middle button because both open a link in a background tab.
+[hints.select_with]
+ctrl = "action middle_click"
+shift = "action right_click"
+
+# A short tap of Shift would otherwise latch it for the next key, and Neru
+# would draw a Shift arrow at the pointer. Shift is held here, never tapped.
+[sticky_modifiers]
+enabled = false
+
+# Bisect draws the screen in four and keeps the quarter whose key is pressed.
+# The four keys are a square under the left hand, each in the corner it keeps.
+# That leaves h j k l on Neru's default, which keeps a half. The right hand
+# clicks: u i o are the left, middle and right buttons.
+[bisect.hotkeys]
+d = "action bisect --direction=up_left"
+f = "action bisect --direction=up_right"
+c = "action bisect --direction=down_left"
+v = "action bisect --direction=down_right"
+u = "action left_click"
+i = "action middle_click"
+o = "action right_click"
+# Neru's keys for holding and letting go of the left button, for a drag.
+# Dragging is left to the keyboard's own mouse keys.
+"Shift+I" = "__disabled__"
+"Shift+U" = "__disabled__"
+# Neru's own keys for a quarter and for a click, which the keys above replace.
+y = "__disabled__"
+b = "__disabled__"
+n = "__disabled__"
+"Shift+L" = "__disabled__"
+"Shift+R" = "__disabled__"
+"Shift+M" = "__disabled__"
+# q leaves the mode, in place of Neru's Escape.
+q = "idle"
+"Escape" = "__disabled__"
