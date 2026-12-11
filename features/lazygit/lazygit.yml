@@ -5,6 +5,10 @@
 gui:
   # Width of the left-hand panels, as a share of the window (stock is 0.3333).
   sidePanelWidth: 0.2
+  # A file with both staged and unstaged changes shows the two diffs stacked,
+  # each at full width. Side by side, each of delta's two-column diffs would
+  # get only half the window.
+  mainPanelSplitMode: vertical
 git:
   diffContextSize: 10000
   diffRenderers:
