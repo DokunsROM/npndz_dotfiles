@@ -716,8 +716,11 @@ binds {
 # reports about itself: kitty reports nothing, and browsers little.
 [hints]
 strategy = "segment"
-# The label letters Vimium uses in the browser, so both read the same.
-hint_characters = "sadfjklewcmpgh"
+# The left hand's eight letters, then the right hand's eight. Within a hand,
+# Neru uses the earlier letters first.
+hint_characters = "sadfewgrjklmhuio"
+# Each letter of a label comes from the other hand to the letter before it.
+label_alternation = "halves"
 
 # Neru's own keys for a click where the pointer is, and for holding and
 # letting go of the left button. A label already clicks, and dragging is left
