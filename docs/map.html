@@ -1135,6 +1135,7 @@ lua/npndz/plugins/colorscheme.lua selects the colour scheme at start-up (4 lines
 lua/npndz/plugins/bufferline.lua  tab bar in the theme's colours (46 lines)
 lua/npndz/plugins/picker.lua      hidden files show in the file finder, text
                                   search and explorer (15 lines)
+lua/npndz/plugins/lazygit.lua     lazygit covers the whole window (12 lines)
 lua/npndz/plugins/statusline.lua  the status line's clock in 12-hour time, as
                                   the bar's clock is (10 lines)</script>
 
@@ -1238,6 +1239,12 @@ Categories=System;FileManager;</script>
 gui:
   # Width of the left-hand panels, as a share of the window (stock is 0.3333).
   sidePanelWidth: 0.2
+  # A file with both staged and unstaged changes shows the two diffs stacked,
+  # each at full width. Side by side, each of delta's two-column diffs would
+  # get only half the window.
+  mainPanelSplitMode: vertical
+  # @ opens the command log's menu, which can show it.
+  showCommandLog: false
 git:
   diffContextSize: 10000
   diffRenderers:

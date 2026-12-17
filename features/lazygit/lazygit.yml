@@ -9,6 +9,8 @@ gui:
   # each at full width. Side by side, each of delta's two-column diffs would
   # get only half the window.
   mainPanelSplitMode: vertical
+  # @ opens the command log's menu, which can show it.
+  showCommandLog: false
 git:
   diffContextSize: 10000
   diffRenderers:
