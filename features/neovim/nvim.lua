@@ -8,4 +8,6 @@ return {
     import = "npndz.plugins",
     config = function() require("npndz.config.options") end,
   },
+  -- gsa adds brackets or quotes around the selection, gsd deletes them, gsr replaces them.
+  { import = "lazyvim.plugins.extras.coding.mini-surround" },
 }
